@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width,initial-scale=1">
+    <title>HS／SS 設備巡檢系統 V1.2</title>
+
+    <style>
+        *{box-sizing:border-box}
+        :root{
+         --bg:#0b1118;
+         --card:#172331;
+         --border:#304358;
+         --cyan:#22d3ee;
+         --green:#22c55e;
+         --red:#ef4444;
+         --orange:#f59e0b;
+         --blue:#3b82f6;
+         --purple:#a855f7;
+        }
+        body{
+         margin:0;background:var(--bg);color:#edf5ff;
+         font-family:"Microsoft JhengHei",Arial,sans-serif;
+         font-size:16px;
+        }
+        header{
+         position:sticky;top:0;z-index:8;
+         background:#101c29;border-bottom:1px solid #345064;
+         padding:15px;color:var(--cyan);
+         font-size:19px;font-weight:bold;
+        }
+        main{
+         max-width:850px;margin:auto;
+         padding:12px 12px 125px;
+        }
+        h1,h2,h3{margin:10px 0}
+        h2{font-size:24px;color:var(--cyan)}
+        h3{font-size:18px}
+        small,.muted{color:#a9bed3;font-size:14px}
+        .card{
+         background:var(--card);border:1px solid var(--border);
+         border-radius:15px;margin:12px 0;padding:15px;
+        }
+        button,input,select,textarea{
+         font:inherit;border-radius:10px;
+         min-height:49px;
+        }
+        button{
+         color:#fff;background:#284059;
+         border:1px solid #40617c;
+         padding:12px;cursor:pointer;
+         font-weight:bold;
+        }
+        button:active{transform:scale(.97)}
+        button:disabled{opacity:.35}
+        input,select,textarea{
+         background:#0c1623;color:#fff;
+         border:1px solid #405871;
+         padding:12px;width:100%;
+        }
+        input[type=checkbox],input[type=radio]{
+         width:23px;height:23px;min-height:0;
+         accent-color:#00c7d9;
+        }
+        textarea{min-height:85px;resize:vertical}
+        .grid{
+         display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+         gap:10px;margin:10px 0;
+        }
+        .grid3{
+         display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+         gap:8px;margin:10px 0;
+        }
+        .grid4{
+         display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+         gap:8px;margin:10px 0;
+        }
+        .full{width:100%;margin:5px 0}
+        .primary{
+         background:#007e91;border-color:#00cadb;
+        }
+        .good{background:#14673d;border-color:#22c55e}
+        .danger{background:#842d36;border-color:#f87171}
+        .warn{background:#864d10;border-color:#e6a23c}
+        .active{
+         background:#006c80;border:2px solid #22d3ee;
+        }
+        .big{font-size:19px;min-height:70px}
+        .center{text-align:center}
+        .progress{
+         height:13px;background:#0a1520;
+         border-radius:10px;overflow:hidden;margin:15px 0;
+        }
+        .progress div{
+         height:100%;background:linear-gradient(90deg,#0891b2,#22d3ee);
+        }
+        .stat{
+         padding:12px 5px;background:#0f1b29;
+         border-radius:10px;text-align:center;
+        }
+        .stat b{font-size:25px;display:block;margin:5px}
+        .device{
+         min-height:69px;font-size:18px;
+         position:relative;padding:8px 2px;
+        }
+        .none{background:#334155}
+        .normal{background:#166534;border-color:#4ade80}
+        .abnormal{background:#991b1b;border-color:#f87171}
+        .partial{background:#1e4e9a;border-color:#60a5fa}
+        .pending{background:#9a4e0a;border-color:#fbbf24}
+        .photoOnly{background:#6b21a8;border-color:#c084fc}
+        label.opt{
+         display:flex;align-items:center;gap:12px;
+         border:1px solid #38546c;border-radius:10px;
+         margin:8px 0;padding:12px;background:#102033;
+         min-height:57px;cursor:pointer;
+        }
+        label.opt:has(input:checked){
+         background:#12546c;border-color:#22d3ee;
+        }
+        .dock{
+         position:fixed;bottom:0;left:0;right:0;
+         padding:10px;background:#101c29;
+         border-top:1px solid #345064;z-index:9;
+        }
+        .dock>div{
+         max-width:850px;margin:auto;
+         display:grid;grid-template-columns:0.8fr 0.8fr 1.4fr;gap:7px;
+        }
+        .dock button{
+         padding:10px 4px;font-size:14px;line-height:1.25;
+        }
+        summary{
+         padding:15px 5px;cursor:pointer;
+         color:#67e8f9;font-weight:bold;
+        }
+        details{border-bottom:1px solid #34495d}
+        .thumb{
+         width:100%;height:105px;object-fit:cover;
+         border-radius:9px;background:#000;
+        }
+        table{
+         width:100%;border-collapse:collapse;
+         font-size:14px;overflow-wrap:anywhere;
+        }
+        td,th{border:1px solid #435b73;padding:9px;text-align:left}
+        th{background:#20384d}
+        .red{color:#fca5a5}
+        .green{color:#86efac}
+        .cyan{color:#67e8f9}
+        .row{
+         display:flex;align-items:center;
+         justify-content:space-between;gap:8px;
+        }
+        hr{border:0;border-top:1px solid #37516a;margin:14px 0}
+        #message{
+         display:none;position:fixed;top:65px;
+         left:5%;right:5%;z-index:90;
+         padding:15px;background:#126a54;
+         border:1px solid #4ade80;border-radius:12px;
+         text-align:center;
+        }
+        #viewer{
+         width:96%;max-width:850px;
+         background:#101a27;border:1px solid #53718c;
+         color:white;border-radius:15px;
+        }
+        #viewer img{max-width:100%;max-height:75vh}
+        #viewer::backdrop{background:#000c}
+        .angle{
+         font-size:32px;text-align:center;
+         height:70px;color:#67e8f9;
+        }
+        @media(max-width:400px){
+         button{font-size:15px}
+         .dock button{font-size:13px}
+         main{padding-left:9px;padding-right:9px}
+         .card{padding:12px}
+        }
+    </style>
+</head>
+
+<body>
+<header>🔥 HS／SS 設備巡檢系統</header>
+<div id="message"></div>
+<main id="app">正在載入巡檢資料...</main>
+<div id="dock"></div>
+<dialog id="viewer"></dialog>
+
+<input id="camera" type="file"
+       accept="image/*" capture="environment" hidden>
+<input id="album" type="file"
+       accept="image/*" multiple hidden>
+<input id="jsonFile" type="file"
+       accept=".json,application/json" multiple hidden>
+
+<script>
+    "use strict";
+
+    const $=id=>document.getElementById(id);
+    const app=$("app");
+
+    const esc=x=>String(x??"")
+     .replaceAll("&","&amp;")
+     .replaceAll("<","&lt;")
+     .replaceAll(">","&gt;")
+     .replaceAll('"',"&quot;")
+     .replaceAll("'","&#39;");
+
+    const pad=n=>String(n).padStart(2,"0");
+    const now=()=>new Date();
+    const day=(d=now())=>
+     `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const clock=(d=now())=>
+     `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const md=s=>s.slice(5).replace("-","/");
+    const uid=()=>Date.now()+"_"+Math.random().toString(36).slice(2);
+
+    let messageTimer;
+
+    function toast(text){
+     $("message").textContent=text;
+     $("message").style.display="block";
+     clearTimeout(messageTimer);
+     messageTimer=setTimeout(()=>$("message").style.display="none",2400);
+    }
+
+    function page(html,dock=""){
+     app.innerHTML=html;
+     $("dock").innerHTML=dock?
+     `<div class="dock"><div>${dock}</div></div>`:"";
+     window.scrollTo(0,0);
+    }
+
+    function btn(text,action,cls=""){
+     return `<button class="${cls}" onclick="${action}">${text}</button>`;
+    }
+
+    /* 設備清單 */
+
+    const devices=[];
+
+    function row(system,zone,n,letters){
+     for(const letter of letters){
+      devices.push({
+       system,zone,n,letter,
+       area:system+zone+"Z",
+       label:n+letter,
+       code:system+zone+"Z_"+n+letter,
+       short:system+n+letter
+      });
+     }
+    }
+
+    for(let n=1;n<=6;n++)row("HS",1,n,"ABCD");
+    for(let n=7;n<=12;n++)row("HS",2,n,"ABCD");
+    for(let n=1;n<=5;n++)row("HS",3,n,"EFGH");
+    row("HS",3,6,"EG");
+    for(let n=7;n<=10;n++)row("HS",4,n,"EFGH");
+    row("HS",4,11,"EG");
+    for(let n=1;n<=5;n++)row("HS",5,n,"IJK");
+    row("HS",5,6,"IK");
+    row("HS",6,7,"JK");
+    for(let n=8;n<=11;n++)row("HS",6,n,"IJK");
+
+    row("SS",1,1,"ACD");
+    row("SS",1,2,"ABD");
+    row("SS",1,4,"ACD");
+    row("SS",1,6,"BC");
+    row("SS",2,7,"AC");
+    row("SS",2,9,"ABD");
+    row("SS",2,10,"BD");
+
+    if(devices.length!==137||
+     new Set(devices.map(d=>d.short)).size!==137){
+     throw Error("設備清單錯誤");
+    }
+
+    const zones=["HS1Z","HS2Z","HS3Z","HS4Z",
+     "HS5Z","HS6Z","SS1Z","SS2Z"];
+
+    const zoneLetters={
+     HS1Z:"ABCD",HS2Z:"ABCD",
+     HS3Z:"EFGH",HS4Z:"EFGH",
+     HS5Z:"IJK",HS6Z:"IJK",
+     SS1Z:"ABCD",SS2Z:"ABCD"
+    };
+
+    /* 檢查項目 */
+
+    const groups=[
+     "A. 燃氣閥門",
+     "B. 廢氣管及窺視孔",
+     "C. 點火棒",
+     "D. 高壓電系統",
+     "E. UV Sensor",
+     "F. 偵測手閥",
+     "G. 其他"
+    ];
+
+    const fields=[];
+
+    function add(group,name,type,options=[],normal=""){
+     fields.push({group,name,type,options,normal});
+    }
+
+    add(0,"COG管調整閥","angle");
+    add(0,"COG關斷閥","angle");
+    add(0,"NG調整閥","angle");
+    add(0,"NG關斷閥","angle");
+
+    add(1,"廢氣管－破洞","radio",["無破洞","有破洞"],"無破洞");
+    add(1,"廢氣管－保溫","radio",["無破損","有破損"],"無破損");
+    add(1,"大火窺視孔玻璃","radio",["乾淨","霧化"],"乾淨");
+
+    add(2,"點火棒角度","radio",["正確","錯誤"],"正確");
+    add(2,"點火棒火花","radio",["有火花","沒火花"],"有火花");
+    add(2,"點火棒固定位置","radio",["正確","會鬆動"],"正確");
+    add(2,"點火棒接頭","multi",
+     ["正常","很難拆","會鬆動","氧化"],"正常");
+
+    add(3,"高壓電接頭蓋子","radio",["正常","破損"],"正常");
+    add(3,"高壓電電線","multi",
+     ["正常","破損","裸露","碰觸到高溫金屬"],"正常");
+    add(3,"高壓單元","multi",
+     ["正常","異常","冒煙"],"正常");
+
+    add(4,"UV_sensor","multi",
+     ["作動正常","基座受損","燈泡異常"],"作動正常");
+    add(4,"UV_sensor鋁套管","radio",["正常","消失"],"正常");
+    add(4,"UV_sensor管路","radio",
+     ["正常可見","管路阻塞"],"正常可見");
+    add(4,"UV_Sensor偵測角度","radio",
+     ["正常","異常","不穩定"],"正常");
+    add(4,"UV_Sensor固鎖螺帽","multi",
+     ["正常好拆裝","難拆裝","安裝後Sensor不穩定"],"正常好拆裝");
+    add(4,"UV_sensor_Relay","radio",["正常","異常"],"正常");
+
+    for(const name of [
+     "廢氣管偵測手閥",
+     "COG偵測手閥",
+     "NG偵測手閥",
+     "燃燒空氣偵測手閥"
+    ]){
+     add(5,name,"radio",
+     ["正常全關","未關","卡住需更換"],"正常全關");
+    }
+
+    add(6,"COG管位置","radio",
+     ["不會擋到大火窺視孔","會擋到大火窺視孔"],
+     "不會擋到大火窺視孔");
+
+    add(6,"其他","text");
+
+    const otherIndex=fields.length-1;
+    const allFields=fields.map((_,i)=>i);
+
+    function itemNumber(i){
+     if(i===4)return "05-1";
+     if(i===5)return "05-2";
+     return pad(i<4?i+1:i);
+    }
+
+    /* IndexedDB 本機資料庫 */
+
+    let db,records=[],person="",draft=null;
+    let currentZone="HS1Z";
+    let historyZone="HS1Z";
+    let mode="free",targets=[];
+    let currentItem=-1;
+    let activeSession=uid();
+    let sessionStart=now();
+    let reportDate=day();
+    let busy=false;
+    let lastPane="menu";
+    let afterImportView="home";
+    let currentHistoryContext={type:"report"};
+
+    const modeNames={
+     free:"自由巡檢",
+     full:"完整巡檢",
+     target:"指定項目巡檢"
+    };
+
+    function openDB(){
+     return new Promise((resolve,reject)=>{
+      const request=indexedDB.open("HS_SS_Inspection_V11",1);
+      request.onupgradeneeded=()=>{
+       const database=request.result;
+       database.createObjectStore("records",{keyPath:"id"});
+       database.createObjectStore("settings");
+      };
+      request.onsuccess=()=>{
+       db=request.result;
+       resolve();
+      };
+      request.onerror=()=>reject(request.error);
+     });
+    }
+
+    function database(store,method,...args){
+     return new Promise((resolve,reject)=>{
+      const tx=db.transaction(store,
+       method==="get"||method==="getAll"?"readonly":"readwrite");
+      const req=tx.objectStore(store)[method](...args);
+      tx.oncomplete=()=>resolve(req.result);
+      tx.onabort=()=>reject(tx.error||Error("資料庫操作失敗"));
+     });
+    }
+
+    function putRecordsBatch(list){
+     return new Promise((resolve,reject)=>{
+      const tx=db.transaction("records","readwrite");
+      const store=tx.objectStore("records");
+      for(const r of list)store.put(r);
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(tx.error||Error("批次寫入失敗"));
+      tx.onerror=()=>reject(tx.error||Error("批次寫入失敗"));
+     });
+    }
+
+    function commitRecord(r){
+     return new Promise((resolve,reject)=>{
+      const tx=db.transaction(["records","settings"],"readwrite");
+      tx.objectStore("records").put(r);
+      tx.objectStore("settings").delete("draft");
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(tx.error||Error("儲存失敗"));
+     });
+    }
+
+    async function saveDraft(){
+     if(!draft)return;
+     try{
+      await database("settings","put",draft,"draft");
+     }catch(e){
+      alert("草稿儲存失敗，請檢查手機儲存空間或瀏覽器權限。");
+     }
+    }
+
+    function valueOf(a){
+     if(!a)return "";
+     if(a.special)return a.special;
+     return Array.isArray(a.value)?a.value.join("、"):String(a.value??"");
+    }
+
+    function hasAnswer(a){
+     return !!(a&&(a.special||valueOf(a).trim()||a.note?.trim()));
+    }
+
+    function isBad(i,a){
+     if(!a||a.special||!fields[i].normal)return false;
+     const v=Array.isArray(a.value)?a.value:[a.value];
+     return v.some(x=>x&&x!==fields[i].normal);
+    }
+
+    function countItems(r){
+     const ids=new Set();
+     for(const [i,a] of Object.entries(r.answers)){
+      if(hasAnswer(a))ids.add(itemNumber(+i).split("-")[0]);
+     }
+     return ids.size;
+    }
+
+    function badItems(r){
+     return Object.entries(r.answers)
+      .filter(([i,a])=>isBad(+i,a))
+      .map(([i,a])=>fields[i].name+"："+valueOf(a));
+    }
+
+    function status(r){
+     if(!r)return "none";
+     if(badItems(r).length)return "abnormal";
+     if(Object.values(r.answers).some(a=>a.special==="無法檢查"))
+      return "pending";
+     let checked=0,applicable=0;
+     for(let i=0;i<otherIndex;i++){
+      const a=r.answers[i];
+      if(a&&(a.special||valueOf(a).trim()))checked++;
+      if(a&&!a.special&&valueOf(a).trim())applicable++;
+     }
+     if(checked===otherIndex&&applicable>0)return "normal";
+     if(checked)return "partial";
+     return "photoOnly";
+    }
+
+    const statusNames={
+     none:"未檢查",normal:"完整無已知異常",
+     abnormal:"發現異常",partial:"部分巡檢",
+     pending:"待確認",photoOnly:"僅照片／備註"
+    };
+
+    function daily(date=day()){
+     return records.filter(r=>r.date===date)
+      .sort((a,b)=>a.time.localeCompare(b.time)||a.created-b.created);
+    }
+
+    function byDevice(code){
+     return records.filter(r=>r.code===code)
+      .sort((a,b)=>b.date.localeCompare(a.date)||
+       b.time.localeCompare(a.time)||
+       b.created-a.created);
+    }
+
+    function deviceStatus(code,date=day()){
+     const list=daily(date).filter(r=>r.code===code);
+     if(!list.length)return "none";
+     const merged={answers:{}};
+     const outstanding=new Set();
+     for(const r of list){
+      for(const [i,a] of Object.entries(r.answers)){
+       if(!hasAnswer(a))continue;
+       if(valueOf(a).trim()||a.special)merged.answers[i]=a;
+       if(isBad(+i,a))outstanding.add(i);
+       else if(!a.special&&valueOf(a).trim())outstanding.delete(i);
+      }
+     }
+     return outstanding.size?"abnormal":status(merged);
+    }
+
+    function currentSummary(){
+     return `<div class="card">
+     <div class="row">
+     <h2>${draft.code}</h2>
+     <span class="cyan">${modeNames[mode]}${draft.editing?"（修改既有紀錄）":""}</span>
+     </div>
+     <div class="muted">👤 ${esc(draft.person)}</div>
+     <div class="grid">
+     <input type="date" value="${draft.date}"
+     onchange="draft.date=this.value;saveDraft()">
+     <input type="time" value="${draft.time}"
+     onchange="draft.time=this.value;saveDraft()">
+     </div>
+     <div>已填 ${countItems(draft)} 項　
+     異常 ${badItems(draft).length} 項　
+     📷 ${draft.photos.length}/10</div>
+     </div>`;
+    }
+
+    /* 首次設定 */
+
+    function welcome(){
+     page(`<div class="card center">
+     <div style="font-size:60px">🔥</div>
+     <h2>HS／SS 設備巡檢系統</h2>
+     <p class="muted">V1.2 多人分享整合版</p>
+     <hr>
+     <h3>請輸入巡檢人員姓名</h3>
+     <input id="personName" placeholder="巡檢人員姓名"
+     value="${esc(person)}">
+     <p class="muted">儲存後下次開啟將自動帶入</p>
+     ${btn("確認並進入","setPerson()","primary full big")}
+     ${person?btn("取消","home()","full"):""}
+     </div>`);
+    }
+
+    async function setPerson(){
+     const name=$("personName").value.trim();
+     if(!name)return alert("請輸入姓名");
+     await database("settings","put",name,"person");
+     person=name;
+     home();
+    }
+
+    /* 首頁 */
+
+    function home(){
+     if(busy)return;
+     const list=daily();
+     const stats={
+     none:0,normal:0,partial:0,
+     abnormal:0,pending:0,photoOnly:0
+     };
+     for(const d of devices)stats[deviceStatus(d.code)]++;
+     const total=137-stats.none;
+     page(`
+     <div class="card">
+     <div class="row">
+     <b>👤 ${esc(person)}</b>
+     ${btn("更換人員","welcome()")}
+     </div>
+     <p>📅 ${day().replaceAll("-","/")}　🕒 ${clock()}</p>
+     <div class="center">
+     <div class="muted">今日有紀錄設備</div>
+     <h2 style="font-size:38px">${total} / 137</h2>
+     <div class="progress">
+     <div style="width:${total/137*100}%"></div>
+     </div>
+     <span>${(total/137*100).toFixed(1)}%　
+     共 ${list.length} 筆紀錄</span>
+     </div>
+     <div class="grid3">
+     ${[
+     ["🟢 完整",stats.normal],
+     ["🔴 異常",stats.abnormal],
+     ["🔵 部分",stats.partial],
+     ["🟠 待確認",stats.pending],
+     ["🟣 照片備註",stats.photoOnly],
+     ["⚪ 未檢",stats.none]
+     ].map(([n,v])=>`<div class="stat">${n}<b>${v}</b></div>`).join("")}
+     </div></div>
+
+     ${draft?`<div class="card">
+     <b>🟡 ${draft.editing?"正在修改既有紀錄":"未完成草稿"}：${draft.code}</b>
+     <div class="grid">
+     ${btn("繼續編輯","resumeDraft()","warn")}
+     ${btn(draft.editing?"放棄本次修改":"放棄草稿","discardDraft()","danger")}
+     </div></div>`:""}
+
+     ${btn("▦　開始設備巡檢","startFree()","primary big full")}
+
+     <div class="grid">
+     ${btn("🔎 設備簡碼","searchPage()","big")}
+     ${btn("🎯 指定項目","targetSetup()","big")}
+     ${btn("📅 依日期回看","report()","big")}
+     ${btn("🔧 依設備回看","deviceHistorySelect()","big")}
+     </div>
+     ${btn("📥 匯入他人巡檢紀錄 (JSON)","triggerImportJSON('home')","warn full big")}
+     ${btn("📤 匯出檢查報告","report()","full big")}
+     ${btn("⏻ 結束巡檢並離開","exitPage()","danger full")}
+     <p class="muted center">V1.2 Android APK｜離線巡檢系統</p>
+     `);
+    }
+
+    function startFree(){
+     mode="free";
+     targets=[];
+     zonePage();
+    }
+
+    function resumeDraft(){
+     mode=draft.mode||"free";
+     targets=draft.targets||[];
+     menu();
+    }
+
+    async function discardDraft(){
+     const msg=draft?.editing
+      ?"確定放棄本次修改？（原本已儲存的紀錄會保留不變）"
+      :"確定放棄未提交的草稿及其照片？";
+     if(!confirm(msg))return;
+     await database("settings","delete","draft");
+     draft=null;
+     home();
+    }
+
+    /* 設備配置圖 */
+
+    function zonePage(z=currentZone){
+     currentZone=z;
+     const area=devices.filter(d=>d.area===z);
+     const letters=zoneLetters[z];
+     const top=z.endsWith("2Z")||z==="HS4Z"||z==="HS6Z";
+     const max=top?12:6;
+     const min=top?7:1;
+     let grid="";
+     for(let n=max;n>=min;n--){
+      for(const letter of letters){
+       const d=area.find(x=>x.n===n&&x.letter===letter);
+       if(!d){
+        grid+=`<div style="min-height:65px"></div>`;
+        continue;
+       }
+       const s=deviceStatus(d.code);
+       grid+=btn(
+        d.label+`<br><small style="color:white;font-size:10px">
+        ${statusNames[s]}</small>`,
+        `selectDevice('${d.code}')`,
+        "device "+s
+       );
+      }
+     }
+     page(`
+     <div class="row">
+     ${btn("← 首頁","home()")}
+     <h3>${modeNames[mode]}</h3>
+     ${btn("🔎 搜尋","searchPage()")}
+     </div>
+     <div class="grid4">
+     ${zones.map(x=>btn(x,`zonePage('${x}')`,x===z?"active":"")).join("")}
+     </div>
+     <div class="card">
+     <h2 class="center">${z}</h2>
+     <div class="center muted">
+     今日已有紀錄：
+     ${area.filter(d=>deviceStatus(d.code)!=="none").length}/${area.length}
+     </div>
+     <div style="display:grid;gap:8px;margin-top:16px;
+     grid-template-columns:repeat(${letters.length},minmax(0,1fr))">
+     ${grid}</div>
+     </div>
+     <div class="card muted">
+     🟢 完整　🔴 異常　🔵 部分<br>
+     🟠 待確認　🟣 照片備註　⚪ 未檢
+     </div>
+     ${btn("⏻ 結束巡檢","exitPage()","full danger")}
+     `);
+    }
+
+    function searchPage(){
+     page(`
+     ${btn("← 返回設備配置圖","zonePage()")}
+     <div class="card">
+     <h2>設備簡碼驗證</h2>
+     <input id="search" placeholder="例如 HS10J、SS1A、6C"
+     oninput="searchDevices(this.value)">
+     <p class="muted">本版先驗證編碼轉換，OCR尚未串接。</p>
+     <div id="results"></div>
+     </div>`);
+     $("search").focus();
+    }
+
+    function searchDevices(text){
+     const key=text.toUpperCase().replace(/[\s_-]/g,"");
+     if(!key){$("results").innerHTML="";return}
+     const matches=devices.filter(d=>
+     d.short===key||
+     d.code.replace("_","")===key||
+     d.label===key||
+     d.area===key);
+     $("results").innerHTML=matches.length?
+     matches.map(d=>btn(d.code,`selectDevice('${d.code}')`,
+     "full primary")).join(""):"<p>找不到對應設備</p>";
+    }
+
+    /* 指定項目 */
+
+    function targetSetup(){
+     page(`
+     ${btn("← 首頁","home()")}
+     <div class="card">
+     <h2>指定項目巡檢</h2>
+     <p class="muted">選擇後可連續檢查不同設備</p>
+     ${groups.map((g,group)=>`
+     <details open>
+     <summary>${g}</summary>
+     ${fields.map((f,i)=>f.group===group?
+     `<label class="opt">
+     <input type="checkbox" name="target" value="${i}"
+     ${targets.includes(i)?"checked":""}>
+     ${esc(f.name)}</label>`:"").join("")}
+     </details>`).join("")}
+     </div>
+     ${btn("確認指定項目","applyTarget()","primary full big")}
+     `);
+    }
+
+    function applyTarget(){
+     targets=[...document.querySelectorAll('[name="target"]:checked')]
+     .map(e=>+e.value);
+     if(!targets.length)return alert("至少選擇一個項目");
+     mode="target";
+     zonePage();
+    }
+
+    async function selectDevice(code){
+     if(draft){
+      if(draft.code===code)return resumeDraft();
+      return alert("請先完成或處理現有草稿："+draft.code);
+     }
+     const d=devices.find(x=>x.code===code);
+     if(!d)return;
+     if(!confirm("確認設備：\n\n"+code+"\n\n開始巡檢？"))return;
+     currentZone=d.area;
+     draft={
+      id:uid(),session:activeSession,
+      code,date:day(),time:clock(),
+      person,created:Date.now(),
+      answers:{},photos:[],
+      mode,targets:[...targets]
+     };
+     await saveDraft();
+     menu();
+    }
+
+    /* 自由巡檢 */
+
+    function dockButtons(){
+     return btn("📷 拍照","photoMenu()","primary")+
+     btn("📋 項目","menu()")+
+     btn("✓ 本支本次儲存換下一支","saveRecord()","good");
+    }
+
+    function fieldButton(i){
+     const f=fields[i],a=draft.answers[i];
+     const v=valueOf(a);
+     const cls=isBad(i,a)?"danger":
+     a?.special==="無法檢查"?"warn":
+     hasAnswer(a)?"active":"";
+     const result=v?
+     `<br><small style="color:#d8faff">${esc(v)}
+     ${f.type==="angle"&&!a.special?"°":""}</small>`:"";
+     return btn(itemNumber(i)+" "+esc(f.name)+result,
+     `editItem(${i})`,cls);
+    }
+
+    function menu(){
+     currentItem=-1;
+     lastPane="menu";
+     draft.mode=mode;
+     let html=currentSummary();
+     html+=`
+     <div class="grid">
+     ${btn("📷 快速拍照","photoMenu()","primary big")}
+     ${btn("📝 其他狀況",`editItem(${otherIndex})`,"big")}
+     ${btn("自由巡檢","changeMode('free')",mode==="free"?"active":"")}
+     ${btn("完整巡檢","changeMode('full')",mode==="full"?"active":"")}
+     </div>
+     ${btn("📜 查看此設備歷史紀錄",`deviceHistory('${draft.code}',false,true)`,"full")}`;
+
+     if(mode==="target"){
+      html+=`<div class="card">
+      <h3>🎯 本次指定檢查項目</h3>
+      <div class="grid">${targets.map(fieldButton).join("")}</div>
+      </div>`;
+     }
+
+     html+=`<div class="card">
+     <h3>📋 自由選擇檢查項目</h3>
+     ${groups.map((g,group)=>{
+      const ids=allFields.filter(i=>fields[i].group===group);
+      const checked=ids.filter(i=>hasAnswer(draft.answers[i])).length;
+      return `<details ${mode!=="target"?"open":""}>
+      <summary>${g}　${checked}/${ids.length}</summary>
+      <div class="grid">${ids.map(fieldButton).join("")}</div>
+      </details>`;
+     }).join("")}</div>`;
+
+     if(draft.photos.length)html+=photoList();
+     html+=`
+     <div class="grid">
+     ${btn("暫存並返回首頁","pauseDraft()")}
+     ${btn("結束巡檢","exitPage()","danger")}
+     </div>`;
+     page(html,dockButtons());
+    }
+
+    function changeMode(next){
+     mode=next;
+     draft.mode=mode;
+     saveDraft();
+     if(mode==="full"){
+      const i=allFields.find(i=>!hasAnswer(draft.answers[i]));
+      editItem(i??0);
+     }else menu();
+    }
+
+    async function pauseDraft(){
+     await saveDraft();
+     home();
+    }
+
+    function answer(){
+     return draft.answers[currentItem]||
+     (draft.answers[currentItem]={value:"",note:"",reason:""});
+    }
+
+    function editItem(i){
+     currentItem=i;
+     lastPane="item";
+     const f=fields[i],a=answer();
+     const v=a.value;
+     let choices="";
+
+     if(!a.special){
+      if(f.type==="angle"){
+       choices=`<input id="angle" type="number"
+       min="0" max="90" step="1" inputmode="numeric"
+       class="angle" value="${esc(v)}" placeholder="0～90°"
+       oninput="setValue(this.value)">
+       <div class="grid3">
+       ${[0,15,30,45,60,90].map(n=>
+        btn(n+"°",`setAngle(${n})`)).join("")}
+       </div>
+       <div class="grid">
+       ${btn("－1°","shiftAngle(-1)")}
+       ${btn("＋1°","shiftAngle(1)")}
+       </div>`;
+      }else if(f.type==="text"){
+       choices=`<textarea placeholder="請輸入設備狀況"
+       oninput="setValue(this.value)">${esc(v)}</textarea>`;
+      }else{
+       choices=f.options.map((o,k)=>{
+        const selected=Array.isArray(v)?v.includes(o):v===o;
+        return `<label class="opt">
+        <input type="${f.type==="multi"?"checkbox":"radio"}"
+        name="choice" ${selected?"checked":""}
+        onchange="choose(${k},this.checked)">
+        ${esc(o)}</label>`;
+       }).join("");
+      }
+     }else{
+      choices=`<h3>${esc(a.special)}</h3>
+      <textarea placeholder="請輸入原因"
+      oninput="answer().reason=this.value;saveDraft()">${esc(a.reason)}</textarea>
+      ${btn("返回一般檢查","special('')","full")}`;
+     }
+
+     page(`
+     ${currentSummary()}
+     <div class="card">
+     <div class="row">
+     <h3>${itemNumber(i)}. ${esc(f.name)}</h3>
+     ${btn("清除","clearItem()")}
+     </div>
+     ${f.type==="multi"?"<p class='muted'>可複選</p>":""}
+     ${choices}
+     ${f.type!=="text"?`
+     <div class="grid">
+     ${btn("無法檢查","special('無法檢查')",
+     a.special==="無法檢查"?"warn":"")}
+     ${btn("不適用","special('不適用')",
+     a.special==="不適用"?"active":"")}
+     </div>
+     <textarea placeholder="此項目備註（選填）"
+     oninput="answer().note=this.value;saveDraft()">${esc(a.note)}</textarea>`:""}
+     ${btn("📷 拍攝此項目","photoMenu()","primary full big")}
+     </div>
+
+     ${mode==="full"?`<div class="grid3">
+     ${btn("上一項","moveItem(-1)")}
+     ${btn("跳過","moveItem(1)")}
+     ${btn("下一項","moveItem(1)","primary")}
+     </div>`:""}
+
+     ${btn("確認並返回項目清單","finishItem()","good full big")}
+     `,dockButtons());
+    }
+
+    function setValue(v){
+     answer().value=v;
+     saveDraft();
+    }
+
+    function setAngle(n){
+     answer().value=String(n);
+     $("angle").value=n;
+     saveDraft();
+    }
+
+    function shiftAngle(n){
+     const old=Number(answer().value||0);
+     setAngle(Math.max(0,Math.min(90,old+n)));
+    }
+
+    function choose(k,checked){
+     const f=fields[currentItem],a=answer(),o=f.options[k];
+     if(f.type==="radio"){
+      a.value=o;
+     }else{
+      let list=Array.isArray(a.value)?[...a.value]:[];
+      if(checked){
+       if(currentItem!==14){
+        if(o===f.normal)list=[];
+        else list=list.filter(x=>x!==f.normal);
+       }
+       if(!list.includes(o))list.push(o);
+      }else list=list.filter(x=>x!==o);
+      a.value=list;
+     }
+     saveDraft();
+     editItem(currentItem);
+    }
+
+    function special(x){
+     const a=answer();
+     if(x&&valueOf(a)&&!a.special&&
+     !confirm("改為特殊狀態會清除此項原有結果，是否繼續？"))return;
+     a.special=x;
+     a.value="";
+     a.reason="";
+     saveDraft();
+     editItem(currentItem);
+    }
+
+    function clearItem(){
+     if(!confirm("清除此項目？"))return;
+     delete draft.answers[currentItem];
+     saveDraft();
+     editItem(currentItem);
+    }
+
+    function validateItem(i){
+     const a=draft.answers[i];
+     if(!a)return true;
+     if(a.special&&!a.reason?.trim()){
+      alert(fields[i].name+"：請填寫原因");
+      return false;
+     }
+     if(fields[i].type==="angle"&&!a.special&&
+     valueOf(a)!==""&&
+     (!/^\d{1,2}$/.test(valueOf(a))||Number(a.value)>90)){
+      alert("閥門開度必須為0～90的整數");
+      return false;
+     }
+     return true;
+    }
+
+    function finishItem(){
+     if(!validateItem(currentItem))return;
+     saveDraft();
+     menu();
+    }
+
+    function moveItem(delta){
+     if(!validateItem(currentItem))return;
+     const index=currentItem+delta;
+     if(index<0||index>=fields.length)return menu();
+     editItem(index);
+    }
+
+    /* 照片 */
+
+    function photoList(){
+     return `<div class="card">
+     <h3>設備照片 ${draft.photos.length}/10</h3>
+     <div class="grid3">
+     ${draft.photos.map((p,i)=>`
+     <div>
+     <img class="thumb" src="${p.data}"
+     onclick="viewPhoto(${i})">
+     <small>${esc(p.link)}</small>
+     ${btn("移除",`removePhoto(${i})`,"full danger")}
+     </div>`).join("")}
+     </div></div>`;
+    }
+
+    function photoMenu(){
+     if(busy)return;
+     page(`
+     ${currentSummary()}
+     <div class="card">
+     <h3>📷 設備拍照</h3>
+     <p class="muted">可直接拍照，不需要填寫其他項目。</p>
+     <p>照片關聯項目</p>
+     <select id="photoLink">
+     <option>一般設備照片</option>
+     ${fields.map((f,i)=>`
+     <option ${i===currentItem?"selected":""}>
+     ${esc(f.name)}</option>`).join("")}
+     </select>
+     <p>照片說明（選填）</p>
+     <textarea id="photoNote"></textarea>
+     <div class="grid">
+     ${btn("📷 開啟相機","takePhoto('camera')","primary big")}
+     ${btn("🖼 選取相簿","takePhoto('album')","big")}
+     </div>
+     </div>
+     ${photoList()}
+     ${btn("返回原檢查畫面","returnFromPhoto()","full big")}
+     ${btn("✓ 本支本次儲存換下一支","saveRecord()","good full")}
+     `);
+    }
+
+    function takePhoto(source){
+     if(draft.photos.length>=10)return alert("最多10張照片");
+     $(source).value="";
+     $(source).click();
+    }
+
+    function returnFromPhoto(){
+     if(busy)return;
+     if(lastPane==="item"&&currentItem>=0)editItem(currentItem);
+     else menu();
+    }
+
+    function compress(file){
+     return new Promise((resolve,reject)=>{
+      const img=new Image();
+      const url=URL.createObjectURL(file);
+      img.onload=()=>{
+       try{
+        const canvas=document.createElement("canvas");
+        const scale=Math.min(1,1280/Math.max(img.width,img.height));
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        canvas.getContext("2d").drawImage(img,0,0,
+         canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/jpeg",.76));
+       }catch(e){reject(e)}
+       finally{URL.revokeObjectURL(url)}
+      };
+      img.onerror=()=>{
+       URL.revokeObjectURL(url);
+       reject(Error("無法讀取照片"));
+      };
+      img.src=url;
+     });
+    }
+
+    async function processPhotos(input){
+     if(busy||!draft)return;
+     busy=true;
+     const link=$("photoLink").value.trim();
+     const note=$("photoNote").value;
+     const files=[...input.files].slice(0,10-draft.photos.length);
+     try{
+      toast("照片壓縮處理中...");
+      for(const file of files){
+       const data=await compress(file);
+       draft.photos.push({
+        data,link,note,time:clock(),id:uid()
+       });
+      }
+      await saveDraft();
+      toast("照片已加入草稿");
+     }catch(e){
+      alert("照片處理失敗："+e.message);
+     }finally{
+      busy=false;
+      photoMenu();
+     }
+    }
+
+    $("camera").onchange=e=>processPhotos(e.target);
+    $("album").onchange=e=>processPhotos(e.target);
+
+    function removePhoto(i){
+     if(!confirm("確認移除此照片？"))return;
+     draft.photos.splice(i,1);
+     saveDraft();
+     photoMenu();
+    }
+
+    function viewPhoto(i){
+     const p=draft.photos[i];
+     $("viewer").innerHTML=`
+     <img src="${p.data}">
+     <p>${esc(p.link)}　${esc(p.note)}</p>
+     ${btn("關閉","$('viewer').close()","full primary")}`;
+     $("viewer").showModal();
+    }
+
+    /* 正式儲存與再編輯／刪除 */
+
+    async function saveRecord(){
+     if(busy||!draft)return;
+     if(!draft.date||!draft.time)return alert("日期或時間不可空白");
+     for(const k of Object.keys(draft.answers)){
+      if(!validateItem(+k)){
+       editItem(+k);
+       return;
+      }
+     }
+     if(!countItems(draft)&&!draft.photos.length){
+      return alert("請至少檢查一個項目、填寫備註或拍攝照片");
+     }
+     busy=true;
+     const saved=structuredClone(draft);
+     const wasEditing=!!saved.editing;
+     delete saved.editing;
+     saved.mode=mode;
+     saved.savedAt=Date.now();
+
+     for(const k of Object.keys(saved.answers)){
+      if(!hasAnswer(saved.answers[k]))delete saved.answers[k];
+     }
+
+     try{
+      await commitRecord(saved);
+      const idx=records.findIndex(x=>x.id===saved.id);
+      if(idx>=0)records[idx]=saved;
+      else records.push(saved);
+      draft=null;
+      busy=false;
+      savedPage(saved,wasEditing);
+     }catch(e){
+      busy=false;
+      alert("儲存失敗，資料仍保留於畫面，請勿關閉。\n"+e.message);
+     }
+    }
+
+    function savedPage(r,wasEditing=false){
+     page(`
+     <div class="card center">
+     <div style="font-size:55px">✅</div>
+     <h2>${wasEditing?"紀錄更新成功":"儲存成功"}</h2>
+     <h2>${r.code}</h2>
+     <p>${md(r.date)}　${r.time}　${esc(r.person)}</p>
+     <hr>
+     <p>檢查項目：${countItems(r)} 項</p>
+     <p>異常項目：${badItems(r).length} 項</p>
+     <p>設備照片：${r.photos.length} 張</p>
+     </div>
+     ${btn("📋 手動選擇下一支設備","zonePage()","primary full big")}
+     ${btn("🔎 輸入下一支設備簡碼","searchPage()","full")}
+     ${btn("➡ 前往下一支設備",
+     `nextDevice('${r.code}')`,"full")}
+     ${btn("✏ 重新編輯此筆紀錄",
+     `editSavedRecord(${esc(JSON.stringify(r.id))})`,"warn full")}
+     ${btn("🏠 返回首頁","home()","full")}
+     ${btn("⏻ 結束巡檢並離開","exitPage()","danger full big")}
+     `);
+    }
+
+    function nextDevice(code){
+     const index=devices.findIndex(d=>d.code===code);
+     if(index===devices.length-1){
+      alert("已到設備清單最後一支");
+      return zonePage();
+     }
+     selectDevice(devices[index+1].code);
+    }
+
+    async function editSavedRecord(id){
+     if(busy)return alert("資料處理中，請稍候");
+     if(draft){
+      return alert("目前有未完成的草稿（"+draft.code+"），請先儲存或放棄草稿後再編輯。");
+     }
+     const r=records.find(x=>x.id===id);
+     if(!r)return alert("找不到此筆紀錄");
+     draft=structuredClone(r);
+     draft.editing=true;
+     mode=draft.mode||"free";
+     targets=Array.isArray(draft.targets)?[...draft.targets]:[];
+     const d=devices.find(x=>x.code===draft.code);
+     if(d)currentZone=d.area;
+     await saveDraft();
+     menu();
+    }
+
+    async function deleteSavedRecord(id){
+     if(busy)return alert("資料處理中，請稍候");
+     const r=records.find(x=>x.id===id);
+     if(!r)return;
+     if(!confirm(
+      `確定要永久刪除這筆巡檢紀錄？\n\n`+
+      `設備：${r.code}\n時間：${r.date} ${r.time}\n人員：${r.person}`
+     ))return;
+     busy=true;
+     try{
+      await database("records","delete",id);
+      records=records.filter(x=>x.id!==id);
+      toast("紀錄已刪除");
+     }catch(e){
+      alert("刪除失敗："+e.message);
+     }finally{
+      busy=false;
+      if(currentHistoryContext.type==="deviceHistory"){
+       deviceHistory(
+        currentHistoryContext.code,
+        currentHistoryContext.filterAbnormal,
+        currentHistoryContext.fromInspect
+       );
+      }else{
+       report(reportDate);
+      }
+     }
+    }
+
+    /* 報告與歷史紀錄（依日期 / 依設備） */
+
+    function report(date=reportDate){
+     reportDate=date||day();
+     currentHistoryContext={type:"report"};
+     const list=daily(reportDate);
+     const people=[...new Set(list.map(r=>r.person).filter(Boolean))];
+     page(`
+     <div class="row">
+     ${btn("← 首頁","home()")}
+     <h3>歷史紀錄回看</h3>
+     </div>
+
+     <div class="grid">
+     ${btn("📅 依日期查看","report()","active")}
+     ${btn("🔧 依設備查看","deviceHistorySelect()")}
+     </div>
+
+     <div class="card">
+     <input type="date" value="${reportDate}"
+     onchange="report(this.value)">
+     <p>巡檢紀錄：${list.length} 筆</p>
+     <p>紀錄設備：${new Set(list.map(r=>r.code)).size} 支</p>
+     <p>照片總數：${list.reduce((n,r)=>n+r.photos.length,0)} 張</p>
+     <p>巡檢人員：${people.length?people.map(esc).join("、"):"無"}</p>
+     <div class="grid">
+     ${btn("📄 TXT匯出","exportTXT()","primary")}
+     ${btn("🌐 HTML匯出","exportHTML()","primary")}
+     ${btn("📦 ZIP完整匯出","exportZIP()","good")}
+     ${btn("🔴 異常報告","exportHTML(true)","danger")}
+     ${btn("📤 JSON匯出（分享）","exportJSON()","primary")}
+     ${btn("📥 JSON匯入（合併）","triggerImportJSON('report')","warn")}
+     </div></div>
+     ${list.length?list.map(r=>recordHTML(r,false,true)).join(""):
+     '<div class="card">本日尚無紀錄</div>'}
+     `);
+    }
+
+    function deviceHistorySelect(z=historyZone){
+     historyZone=z;
+     const area=devices.filter(d=>d.area===z);
+     const letters=zoneLetters[z];
+     const top=z.endsWith("2Z")||z==="HS4Z"||z==="HS6Z";
+     const max=top?12:6;
+     const min=top?7:1;
+     let grid="";
+     for(let n=max;n>=min;n--){
+      for(const letter of letters){
+       const d=area.find(x=>x.n===n&&x.letter===letter);
+       if(!d){
+        grid+=`<div style="min-height:65px"></div>`;
+        continue;
+       }
+       const list=byDevice(d.code);
+       const s=list.length?status(list[0]):"none";
+       grid+=btn(
+        d.label+`<br><small style="color:white;font-size:10px">
+        ${list.length?list.length+"筆":"無紀錄"}</small>`,
+        `deviceHistory('${d.code}')`,
+        "device "+s
+       );
+      }
+     }
+
+     page(`
+     <div class="row">
+     ${btn("← 首頁","home()")}
+     <h3>歷史紀錄回看</h3>
+     </div>
+
+     <div class="grid">
+     ${btn("📅 依日期查看","report()")}
+     ${btn("🔧 依設備查看","deviceHistorySelect()","active")}
+     </div>
+
+     <div class="card">
+     <h3>搜尋設備歷史</h3>
+     <input id="histSearch" placeholder="輸入簡碼例如 HS10J、SS1A、6C"
+     oninput="filterDeviceHistory(this.value)">
+     <div id="histSearchResults" style="margin-top:8px"></div>
+     </div>
+
+     <div class="grid4">
+     ${zones.map(x=>btn(x,`deviceHistorySelect('${x}')`,x===z?"active":"")).join("")}
+     </div>
+
+     <div class="card">
+     <h2 class="center">${z} 歷史紀錄總覽</h2>
+     <div class="center muted">
+     有歷史紀錄設備：
+     ${area.filter(d=>byDevice(d.code).length>0).length}/${area.length}
+     （顏色為最近一次巡檢狀態）
+     </div>
+     <div style="display:grid;gap:8px;margin-top:16px;
+     grid-template-columns:repeat(${letters.length},minmax(0,1fr))">
+     ${grid}</div>
+     </div>
+     `);
+    }
+
+    function filterDeviceHistory(text){
+     const key=text.toUpperCase().replace(/[\s_-]/g,"");
+     const box=$("histSearchResults");
+     if(!key){box.innerHTML="";return;}
+     const matches=devices.filter(d=>
+      d.short===key||
+      d.code.replace("_","")===key||
+      d.label===key||
+      d.area===key||
+      d.short.includes(key));
+     box.innerHTML=matches.length?
+      matches.slice(0,20).map(d=>{
+       const cnt=byDevice(d.code).length;
+       return btn(
+        `${esc(d.code)}（${cnt} 筆歷史紀錄）`,
+        `deviceHistory('${d.code}')`,
+        "full "+(cnt?"primary":"")
+       );
+      }).join(""):"<p class='muted'>找不到對應設備</p>";
+    }
+
+    function deviceHistory(code,filterAbnormal=false,fromInspect=false){
+     const d=devices.find(x=>x.code===code);
+     if(!d)return;
+     historyZone=d.area;
+     currentHistoryContext={type:"deviceHistory",code,filterAbnormal,fromInspect};
+     const all=byDevice(code);
+     const abnormalCount=all.filter(r=>badItems(r).length).length;
+     const list=filterAbnormal?all.filter(r=>badItems(r).length):all;
+     const totalPhotos=all.reduce((n,r)=>n+r.photos.length,0);
+     const latest=all[0];
+
+     page(`
+     <div class="row">
+     ${fromInspect
+      ?btn("← 返回目前巡檢","menu()","primary")
+      :btn("← 選擇其他設備","deviceHistorySelect()")}
+     ${btn("🏠 首頁","home()")}
+     </div>
+
+     <div class="card">
+     <h2>${esc(code)} 歷史巡檢清單</h2>
+     <p>總紀錄數：${all.length} 筆　｜　異常紀錄：${abnormalCount} 筆</p>
+     <p>累計照片：${totalPhotos} 張</p>
+     <p>最近巡檢：${latest
+      ?`${esc(latest.date)} ${latest.time}（👤 ${esc(latest.person)}｜${statusNames[status(latest)]}）`
+      :"尚無紀錄"}</p>
+     <div class="grid">
+     ${btn(`全部紀錄 (${all.length})`,
+      `deviceHistory('${code}',false,${fromInspect})`,
+      !filterAbnormal?"active":"")}
+     ${btn(`僅看異常 (${abnormalCount})`,
+      `deviceHistory('${code}',true,${fromInspect})`,
+      filterAbnormal?"danger":"")}
+     </div>
+     ${list.length?`<div class="grid">
+     ${btn("🌐 匯出此設備HTML",`exportDeviceHTML('${code}',${filterAbnormal})`,"primary")}
+     ${btn("📤 匯出此設備JSON",`exportDeviceJSON('${code}')`,"primary")}
+     </div>`:""}
+     </div>
+
+     ${list.length
+      ?list.map(r=>recordHTML(r,false,!fromInspect)).join("")
+      :'<div class="card">此設備尚無符合條件的歷史巡檢紀錄</div>'}
+     `);
+    }
+
+    function recordHTML(r,zip=false,editable=false){
+     const rows=Object.entries(r.answers).map(([i,a])=>{
+      const f=fields[i];
+      const v=valueOf(a);
+      const text=v+(f.type==="angle"&&!a.special&&v?"°":"");
+      return `<tr>
+      <td>${esc(f.name)}</td>
+      <td class="${isBad(+i,a)?"red":""}">
+      ${esc(text)}
+      ${a.reason?`<br>原因：${esc(a.reason)}`:""}
+      ${a.note?`<br>備註：${esc(a.note)}`:""}
+      </td></tr>`;
+     }).join("");
+
+     return `<section class="card">
+     <h2>${esc(r.code)}</h2>
+     <p>${esc(r.date)} ${r.time}　👤 ${esc(r.person)}</p>
+     <p>${esc(modeNames[r.mode])}｜${statusNames[status(r)]}</p>
+     ${rows?`<table><tr><th>檢查項目</th><th>結果</th></tr>
+     ${rows}</table>`:""}
+     ${r.photos.length?`<h3>設備照片</h3>
+     <div class="grid">
+     ${r.photos.map((p,i)=>`
+     <div><img loading="lazy" style="width:100%;border-radius:9px"
+     src="${zip?photoName(r,i):p.data}">
+     <p>${esc(p.link)}　${esc(p.note)}</p></div>`).join("")}
+     </div>`:""}
+     ${editable?`<div class="grid" style="margin-top:12px">
+     ${btn("✏ 編輯此紀錄",`editSavedRecord(${esc(JSON.stringify(r.id))})`,"primary")}
+     ${btn("🗑 刪除此紀錄",`deleteSavedRecord(${esc(JSON.stringify(r.id))})`,"danger")}
+     </div>`:""}
+     </section>`;
+    }
+
+    function photoName(r,i){
+     return "photos/"+r.date.replaceAll("-","")+"_"+r.code+"_"+
+     r.time.replace(":","")+"_"+r.id+"_"+pad(i+1)+".jpg";
+    }
+
+    function makeHTML(list,zip=false,headingText=`日期：${reportDate}`,title="HS／SS 設備巡檢報告"){
+     return `<!DOCTYPE html>
+     <html lang="zh-Hant"><head><meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width,initial-scale=1">
+     <title>${esc(title)}</title>
+     <style>
+     body{font-family:Arial,"Microsoft JhengHei",sans-serif;
+     max-width:1050px;margin:auto;padding:15px;color:#182535}
+     .card{border:1px solid #bac9d8;border-radius:12px;
+     padding:18px;margin:20px 0;overflow-wrap:anywhere}
+     h2{color:#075985}
+     table{border-collapse:collapse;width:100%}
+     th,td{border:1px solid #a5bdcd;padding:10px;text-align:left}
+     th{background:#e0f2fe}
+     .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+     .red{color:#b91c1c;font-weight:bold;background:#fee2e2}
+     img{max-width:100%}
+     @media(max-width:500px){.grid{grid-template-columns:1fr}}
+     @media print{img{max-height:350px;object-fit:contain}}
+     </style></head><body>
+     <h1>${esc(title)}</h1>
+     <p>${esc(headingText)}</p>
+     <p>巡檢紀錄：${list.length}筆　
+     設備：${new Set(list.map(r=>r.code)).size}支　
+     照片：${list.reduce((n,r)=>n+r.photos.length,0)}張</p>
+     ${list.map(r=>recordHTML(r,zip,false)).join("")}
+     </body></html>`;
+    }
+
+    function safeCell(x){
+     let s=String(x??"").replace(/[\t\r\n]+/g," ");
+     if(/^\s*[=+\-@]/.test(s))s="'"+s;
+     return s;
+    }
+
+    function makeTXT(list){
+     const head=["日期","時間","設備編號","巡檢人員",
+     ...fields.map(f=>f.name),"巡檢模式","已檢查項目數",
+     "檢查結果","異常項目數","異常項目摘要",
+     "無法檢查原因","不適用原因","項目備註",
+     "照片數量","照片檔名","照片說明"];
+     const lines=[head];
+     for(const r of list){
+      const entries=Object.entries(r.answers);
+      function reasons(s){
+       return entries.filter(([i,a])=>a.special===s)
+       .map(([i,a])=>fields[i].name+"："+a.reason).join("；");
+      }
+      lines.push([
+       md(r.date),r.time,r.code,r.person,
+       ...fields.map((f,i)=>valueOf(r.answers[i])),
+       modeNames[r.mode],countItems(r),
+       statusNames[status(r)],badItems(r).length,
+       badItems(r).join("；"),
+       reasons("無法檢查"),reasons("不適用"),
+       entries.filter(([i,a])=>a.note)
+        .map(([i,a])=>fields[i].name+"："+a.note).join("；"),
+       r.photos.length,
+       r.photos.map((p,i)=>photoName(r,i)).join("；"),
+       r.photos.map(p=>p.link+"："+p.note).join("；")
+      ]);
+     }
+     return "\uFEFF"+lines.map(line=>line.map(safeCell).join("\t"))
+     .join("\r\n");
+    }
+
+    function download(data,type,name){
+     const blob=data instanceof Blob?data:new Blob([data],{type});
+     const url=URL.createObjectURL(blob);
+     const a=document.createElement("a");
+     a.href=url;
+     a.download=name;
+     document.body.appendChild(a);
+     a.click();
+     a.remove();
+     setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+
+    function exportTXT(){
+     const list=daily(reportDate);
+     if(!list.length)return alert("本日沒有資料");
+     download(makeTXT(list),"text/plain;charset=utf-8",
+     "HS_SS_"+reportDate+".txt");
+    }
+
+    function exportHTML(abnormal=false){
+     let list=daily(reportDate);
+     if(abnormal)list=list.filter(r=>badItems(r).length);
+     if(!list.length)return alert("沒有符合的資料");
+     download(makeHTML(list),"text/html;charset=utf-8",
+     "HS_SS_"+reportDate+(abnormal?"_異常":"_圖文")+".html");
+    }
+
+    function exportDeviceHTML(code,abnormal=false){
+     let list=byDevice(code);
+     if(abnormal)list=list.filter(r=>badItems(r).length);
+     if(!list.length)return alert("沒有符合的資料");
+     download(
+      makeHTML(
+       list,
+       false,
+       `設備：${code}${abnormal?"（僅異常）":"（全部歷史紀錄）"}`,
+       `HS／SS ${code} 歷史巡檢報告`
+      ),
+      "text/html;charset=utf-8",
+      `HS_SS_${code}${abnormal?"_異常":"_歷史"}.html`
+     );
+    }
+
+    function exportDeviceJSON(code){
+     const list=byDevice(code);
+     if(!list.length)return alert("此設備沒有紀錄");
+     const payload={
+      app:"HS_SS_Inspection",
+      version:1,
+      exportedAt:Date.now(),
+      exportedBy:person,
+      code,
+      records:list
+     };
+     download(
+      JSON.stringify(payload),
+      "application/json;charset=utf-8",
+      `HS_SS_${code}_歷史.json`
+     );
+    }
+
+    /* 原生 ZIP 封裝，不依賴外部套件 */
+
+    const encoder=new TextEncoder();
+
+    const crcTable=Array.from({length:256},(_,n)=>{
+     let c=n;
+     for(let i=0;i<8;i++){
+      c=(c&1)?0xedb88320^(c>>>1):c>>>1;
+     }
+     return c>>>0;
+    });
+
+    function crc32(bytes){
+     let c=0xffffffff;
+     for(const x of bytes)c=crcTable[(c^x)&255]^(c>>>8);
+     return (c^0xffffffff)>>>0;
+    }
+
+    function bin(size){
+     const bytes=new Uint8Array(size);
+     const view=new DataView(bytes.buffer);
+     return {
+      bytes,
+      w16:(p,v)=>view.setUint16(p,v,true),
+      w32:(p,v)=>view.setUint32(p,v,true)
+     };
+    }
+
+    function zipStore(files){
+     const blocks=[],central=[];
+     let offset=0,centralSize=0;
+     if(files.length>65535)throw Error("ZIP檔案數量超過限制");
+     for(const file of files){
+      const name=encoder.encode(file.name);
+      const data=file.data;
+      const crc=crc32(data);
+      if(offset+data.length>0xffffffff)
+       throw Error("ZIP過大，請分批匯出");
+      const h=bin(30);
+      h.w32(0,0x04034b50);
+      h.w16(4,20);h.w16(6,0x800);
+      h.w16(12,0x21);
+      h.w32(14,crc);
+      h.w32(18,data.length);
+      h.w32(22,data.length);
+      h.w16(26,name.length);
+      blocks.push(h.bytes,name,data);
+      const c=bin(46);
+      c.w32(0,0x02014b50);
+      c.w16(4,20);c.w16(6,20);
+      c.w16(8,0x800);c.w16(14,0x21);
+      c.w32(16,crc);c.w32(20,data.length);
+      c.w32(24,data.length);c.w16(28,name.length);
+      c.w32(42,offset);
+      central.push(c.bytes,name);
+      centralSize+=46+name.length;
+      offset+=30+name.length+data.length;
+     }
+     if(offset+centralSize>0xffffffff)throw Error("ZIP過大");
+     const e=bin(22);
+     e.w32(0,0x06054b50);
+     e.w16(8,files.length);
+     e.w16(10,files.length);
+     e.w32(12,centralSize);e.w32(16,offset);
+     return new Blob([...blocks,...central,e.bytes],
+     {type:"application/zip"});
+    }
+
+    async function exportZIP(){
+     const list=daily(reportDate);
+     if(!list.length)return alert("本日沒有資料");
+     toast("正在建立ZIP，請稍候...");
+     try{
+      const files=[
+       {name:"Inspection.txt",data:encoder.encode(makeTXT(list))},
+       {name:"Report.html",data:encoder.encode(makeHTML(list,true))}
+      ];
+      for(const r of list){
+       for(let i=0;i<r.photos.length;i++){
+        const raw=atob(r.photos[i].data.split(",")[1]);
+        const b=new Uint8Array(raw.length);
+        for(let j=0;j<raw.length;j++)b[j]=raw.charCodeAt(j);
+        files.push({name:photoName(r,i),data:b});
+       }
+      }
+      download(zipStore(files),"application/zip",
+      "HS_SS_"+reportDate+".zip");
+     }catch(e){
+      alert("ZIP建立失敗："+e.message);
+     }
+    }
+
+    /* JSON 匯出與匯入合併 */
+
+    function exportJSON(){
+     const list=daily(reportDate);
+     if(!list.length)return alert("本日沒有資料");
+     const safePerson=(person||"user")
+      .replace(/[\/\\:*?"<>|\s]+/g,"_").slice(0,30);
+     const payload={
+      app:"HS_SS_Inspection",
+      version:1,
+      exportedAt:Date.now(),
+      exportedBy:person,
+      date:reportDate,
+      records:list
+     };
+     download(
+      JSON.stringify(payload),
+      "application/json;charset=utf-8",
+      `HS_SS_${reportDate}_${safePerson}.json`
+     );
+    }
+
+    function triggerImportJSON(from="home"){
+     if(busy)return alert("資料處理中，請稍候");
+     afterImportView=from;
+     $("jsonFile").value="";
+     $("jsonFile").click();
+    }
+
+    function normalizeImportedRecord(r){
+     if(!r||typeof r!=="object")return null;
+     if(typeof r.id!=="string"||!r.id)return null;
+     if(!devices.some(d=>d.code===r.code))return null;
+     if(typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))return null;
+     if(typeof r.time!=="string")return null;
+     const answers=(r.answers&&typeof r.answers==="object"&&!Array.isArray(r.answers))
+      ?r.answers:{};
+     const photos=Array.isArray(r.photos)
+      ?r.photos.filter(p=>p&&typeof p.data==="string"&&p.data.startsWith("data:image/"))
+      :[];
+     return {
+      ...r,
+      person:String(r.person||"未署名"),
+      answers,
+      photos
+     };
+    }
+
+    async function importJSON(input){
+     const files=[...input.files];
+     if(!files.length||busy)return;
+     busy=true;
+     toast("正在讀取並合併紀錄...");
+     try{
+      const existingIds=new Set(records.map(r=>r.id));
+      const toInsert=[];
+      let skipped=0,invalid=0;
+
+      for(const file of files){
+       let parsed;
+       try{
+        parsed=JSON.parse(await file.text());
+       }catch{
+        invalid++;
+        continue;
+       }
+       const list=Array.isArray(parsed)?parsed
+        :(Array.isArray(parsed?.records)?parsed.records:null);
+       if(!list){
+        invalid++;
+        continue;
+       }
+       for(const item of list){
+        const rec=normalizeImportedRecord(item);
+        if(!rec){
+         invalid++;
+         continue;
+        }
+        if(existingIds.has(rec.id)){
+         skipped++;
+         continue;
+        }
+        existingIds.add(rec.id);
+        toInsert.push(rec);
+       }
+      }
+
+      if(toInsert.length){
+       await putRecordsBatch(toInsert);
+       records.push(...toInsert);
+       if(afterImportView==="report"&&!toInsert.some(r=>r.date===reportDate)){
+        reportDate=toInsert[0].date;
+       }
+      }
+
+      alert(
+       `匯入完成！\n`+
+       `新增：${toInsert.length} 筆\n`+
+       `略過重複：${skipped} 筆`+
+       (invalid?`\n格式不符略過：${invalid} 項`:"")
+      );
+     }catch(e){
+      alert("匯入失敗："+e.message);
+     }finally{
+      busy=false;
+      if(afterImportView==="report")report(reportDate);
+      else home();
+     }
+    }
+
+    $("jsonFile").onchange=e=>importJSON(e.target);
+
+    /* 結束巡檢 */
+
+    function exitPage(){
+     if(busy)return alert("資料處理中，請稍候");
+     const list=records.filter(r=>r.session===activeSession);
+     const mins=Math.floor((Date.now()-sessionStart.getTime())/60000);
+     page(`
+     <div class="card">
+     <h2 class="center">⏻ 結束本次巡檢？</h2>
+     <hr>
+     <p>巡檢人員：${esc(person)}</p>
+     <p>開始時間：${clock(sessionStart)}</p>
+     <p>目前時間：${clock()}</p>
+     <p>本次工作階段：${mins} 分鐘</p>
+     <hr>
+     <p>已記錄設備：${new Set(list.map(r=>r.code)).size} 支</p>
+     <p>檢查紀錄：${list.length} 筆</p>
+     <p>異常紀錄：${list.filter(r=>badItems(r).length).length} 筆</p>
+     <p>拍攝照片：${list.reduce((n,r)=>n+r.photos.length,0)} 張</p>
+     <p class="green">✅ 正式紀錄已儲存於本機資料庫</p>
+     ${draft?`<p style="color:#fbbf24">
+     ⚠ 目前有未提交草稿：${draft.code}</p>`:""}
+     </div>
+     ${btn("取消，繼續巡檢",
+     draft?"resumeDraft()":"home()","full big")}
+     ${draft?btn("先完成目前草稿","resumeDraft()","warn full"):""}
+     ${btn("前往匯出報告","report(day())","primary full")}
+     ${btn(draft?"保存草稿並離開":"確認離開",
+     "finishSession()","danger full big")}
+     `);
+    }
+
+    async function finishSession(){
+     try{
+      if(draft)await database("settings","put",draft,"draft");
+     }catch(e){
+      return alert("草稿未成功儲存，請勿離開");
+     }
+     activeSession=uid();
+     sessionStart=now();
+     mode="free";
+     targets=[];
+     page(`
+     <div class="card center">
+     <div style="font-size:60px">✅</div>
+     <h2>本次巡檢已結束</h2>
+     <p>已完成本機資料儲存</p>
+     <p class="muted">
+     網頁驗證版請直接關閉此瀏覽器分頁。<br>
+     正式Android版本將提供關閉APP功能。
+     </p>
+     ${btn("重新開始巡檢","restartSession()","primary full big")}
+     </div>`);
+    }
+
+    function restartSession(){
+     sessionStart=now();
+     activeSession=uid();
+     home();
+    }
+
+    async function init(){
+     try{
+      await openDB();
+      person=await database("settings","get","person")||"";
+      records=await database("records","getAll");
+      draft=await database("settings","get","draft")||null;
+      if(person)home();
+      else welcome();
+     }catch(e){
+      page(`<div class="card">
+      <h2>無法開啟本機資料庫</h2>
+      <p>${esc(e.message)}</p>
+      <p>請使用一般模式的Chrome或Edge瀏覽器，
+      並確認允許網站儲存資料。</p>
+      </div>`);
+     }
+    }
+
+    window.addEventListener("beforeunload",e=>{
+     if(busy){
+      e.preventDefault();
+      e.returnValue="";
+     }
+    });
+
+    init();
+</script>
+<script>
+
+    if (window.InspectionAndroid) {
+
+        let nativeExporting = false;
+
+        // Android 原生檔案儲存
+
+        download = async function(data, type, name) {
+
+            if (nativeExporting) {
+
+                alert("已有檔案正在匯出，請稍候");
+
+                return;
+            }
+
+            nativeExporting = true;
+
+            let started = false;
+
+            try {
+
+                const blob = data instanceof Blob
+                    ? data
+                    : new Blob([data], {type: type});
+
+                started = InspectionAndroid.beginExport();
+
+                if (!started) {
+
+                    throw new Error(
+                        "另一個匯出作業尚未完成"
+                    );
+                }
+
+                const chunkSize = 196608;
+
+                for (
+                    let i = 0;
+                    i < blob.size;
+                    i += chunkSize
+                ) {
+
+                    const chunk = blob.slice(
+                        i,
+                        i + chunkSize
+                    );
+
+                    const result = await new Promise(
+                        (resolve, reject) => {
+
+                            const reader = new FileReader();
+
+                            reader.onload = () => {
+
+                                resolve(reader.result);
+                            };
+
+                            reader.onerror = () => {
+
+                                reject(
+                                    new Error("資料讀取失敗")
+                                );
+                            };
+
+                            reader.readAsDataURL(chunk);
+                        }
+                    );
+
+                    const base64 = result.substring(
+                        result.indexOf(",") + 1
+                    );
+
+                    if (
+                        !InspectionAndroid.appendExport(base64)
+                    ) {
+
+                        throw new Error(
+                            "建立匯出檔案失敗"
+                        );
+                    }
+
+                    const percent = Math.min(
+                        100,
+                        Math.round(
+                            (i + chunkSize) /
+                            blob.size * 100
+                        )
+                    );
+
+                    toast(
+                        "正在建立匯出檔案：" +
+                        percent +
+                        "%"
+                    );
+                }
+
+                if (
+                    !InspectionAndroid.finishExport(
+                        name,
+                        type
+                    )
+                ) {
+
+                    throw new Error(
+                        "無法完成Android檔案匯出"
+                    );
+                }
+
+                started = false;
+
+            } catch (error) {
+
+                if (started) {
+
+                    InspectionAndroid.cancelExport();
+                }
+
+                alert(
+                    "匯出失敗：" +
+                    error.message
+                );
+
+            } finally {
+
+                nativeExporting = false;
+            }
+        };
+
+        // Android 原生關閉APP
+
+        finishSession = async function() {
+
+            if (nativeExporting || busy) {
+
+                alert(
+                    "資料處理中，請稍候"
+                );
+
+                return;
+            }
+
+            try {
+
+                if (draft) {
+
+                    await database(
+                        "settings",
+                        "put",
+                        draft,
+                        "draft"
+                    );
+                }
+
+                InspectionAndroid.exitApp();
+
+            } catch (error) {
+
+                alert(
+                    "資料尚未儲存成功，無法離開。\n" +
+                    error.message
+                );
+            }
+        };
+    }
+
+</script>
+</body>
+</html>
