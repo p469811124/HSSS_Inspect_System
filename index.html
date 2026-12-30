@@ -98,7 +98,10 @@
         .stat{
          padding:12px 5px;background:#0f1b29;
          border-radius:10px;text-align:center;
+         border:1px solid #25384d;
         }
+        .stat.clickable{cursor:pointer}
+        .stat.clickable:active{transform:scale(.97);border-color:var(--cyan)}
         .stat b{font-size:25px;display:block;margin:5px}
         .device{
          min-height:69px;font-size:18px;
@@ -140,6 +143,7 @@
          width:100%;height:105px;object-fit:cover;
          border-radius:9px;background:#000;
         }
+        .scroll-x{overflow-x:auto}
         table{
          width:100%;border-collapse:collapse;
          font-size:14px;overflow-wrap:anywhere;
@@ -153,6 +157,7 @@
          display:flex;align-items:center;
          justify-content:space-between;gap:8px;
         }
+        .btn-sm{min-height:38px;padding:6px 10px;font-size:13px}
         hr{border:0;border-top:1px solid #37516a;margin:14px 0}
         #message{
          display:none;position:fixed;top:65px;
@@ -390,6 +395,8 @@
     let lastPane="menu";
     let afterImportView="home";
     let currentHistoryContext={type:"report"};
+    let statusFilter={scope:"latest",date:day(),zone:"ALL"};
+    let currentStatusDetail=null;
     let camStream=null;
     let camFacing="environment";
 
@@ -507,6 +514,12 @@
      pending:"待確認",photoOnly:"僅照片／備註"
     };
 
+    const statusIcons={
+     none:"⚪",normal:"🟢",
+     abnormal:"🔴",partial:"🔵",
+     pending:"🟠",photoOnly:"🟣"
+    };
+
     function daily(date=day()){
      return records.filter(r=>r.date===date)
       .sort((a,b)=>a.time.localeCompare(b.time)||a.created-b.created);
@@ -608,14 +621,16 @@
      </div>
      <div class="grid3">
      ${[
-     ["🟢 完整",stats.normal],
-     ["🔴 異常",stats.abnormal],
-     ["🔵 部分",stats.partial],
-     ["🟠 待確認",stats.pending],
-     ["🟣 照片備註",stats.photoOnly],
-     ["⚪ 未檢",stats.none]
-     ].map(([n,v])=>`<div class="stat">${n}<b>${v}</b></div>`).join("")}
-     </div></div>
+     ["normal","🟢 完整",stats.normal],
+     ["abnormal","🔴 異常",stats.abnormal],
+     ["partial","🔵 部分",stats.partial],
+     ["pending","🟠 待確認",stats.pending],
+     ["photoOnly","🟣 照片備註",stats.photoOnly],
+     ["none","⚪ 未檢",stats.none]
+     ].map(([k,n,v])=>`<div class="stat clickable" onclick="openTodayStatus('${k}')">${n}<b>${v}</b></div>`).join("")}
+     </div>
+     <div class="center muted" style="font-size:12px">👆 點擊上方狀態卡片可直接查看今日該狀況設備</div>
+     </div>
 
      ${draft?`<div class="card">
      <b>🟡 ${draft.editing?"正在修改既有紀錄":"未完成草稿"}：${draft.code}</b>
@@ -632,11 +647,17 @@
      ${btn("📅 依日期回看","report()","big")}
      ${btn("🔧 依設備回看","deviceHistorySelect()","big")}
      </div>
+     ${btn("⚠ 依設備狀況查詢／異常彙整","statusHistoryPage()","full big")}
      ${btn("📥 匯入他人巡檢紀錄 (JSON)","triggerImportJSON('home')","warn full big")}
      ${btn("📤 匯出檢查報告","report()","full big")}
      ${btn("⏻ 結束巡檢並離開","exitPage()","danger full")}
      <p class="muted center">V1.2 網頁／Android 雙用離線巡檢系統</p>
      `);
+    }
+
+    function openTodayStatus(st){
+     statusFilter={scope:"date",date:day(),zone:"ALL"};
+     statusDetailPage("status",st);
     }
 
     function startFree(){
@@ -1357,7 +1378,13 @@
        deviceHistory(
         currentHistoryContext.code,
         currentHistoryContext.filterAbnormal,
-        currentHistoryContext.fromInspect
+        currentHistoryContext.fromInspect,
+        currentHistoryContext.fromStatus
+       );
+      }else if(currentHistoryContext.type==="statusDetail"&&currentStatusDetail){
+       statusDetailPage(
+        currentStatusDetail.filterType,
+        currentStatusDetail.filterValue
        );
       }else{
        report(reportDate);
@@ -1365,7 +1392,15 @@
      }
     }
 
-    /* 報告與歷史紀錄（依日期 / 依設備） */
+    /* 報告與歷史紀錄（依日期 / 依設備 / 依狀況） */
+
+    function historyTabs(active){
+     return `<div class="grid3">
+     ${btn("📅 依日期","report()",active==="date"?"active":"")}
+     ${btn("🔧 依設備","deviceHistorySelect()",active==="device"?"active":"")}
+     ${btn("⚠ 依狀況","statusHistoryPage()",active==="status"?"active":"")}
+     </div>`;
+    }
 
     function report(date=reportDate){
      reportDate=date||day();
@@ -1378,10 +1413,7 @@
      <h3>歷史紀錄回看</h3>
      </div>
 
-     <div class="grid">
-     ${btn("📅 依日期查看","report()","active")}
-     ${btn("🔧 依設備查看","deviceHistorySelect()")}
-     </div>
+     ${historyTabs("date")}
 
      <div class="card">
      <input type="date" value="${reportDate}"
@@ -1392,12 +1424,14 @@
      <p>巡檢人員：${people.length?people.map(esc).join("、"):"無"}</p>
      <div class="grid">
      ${btn("📄 TXT匯出","exportTXT()","primary")}
+     ${btn("📊 Excel匯出(.csv)","exportReportCSV()","good")}
      ${btn("🌐 HTML匯出","exportHTML()","primary")}
      ${btn("📦 ZIP完整匯出","exportZIP()","good")}
-     ${btn("🔴 異常報告","exportHTML(true)","danger")}
+     ${btn("🔴 異常報告(HTML)","exportHTML(true)","danger")}
      ${btn("📤 JSON匯出（分享）","exportJSON()","primary")}
-     ${btn("📥 JSON匯入（合併）","triggerImportJSON('report')","warn")}
-     </div></div>
+     </div>
+     ${btn("📥 JSON匯入（合併）","triggerImportJSON('report')","warn full")}
+     </div>
      ${list.length?list.map(r=>recordHTML(r,false,true)).join(""):
      '<div class="card">本日尚無紀錄</div>'}
      `);
@@ -1435,10 +1469,7 @@
      <h3>歷史紀錄回看</h3>
      </div>
 
-     <div class="grid">
-     ${btn("📅 依日期查看","report()")}
-     ${btn("🔧 依設備查看","deviceHistorySelect()","active")}
-     </div>
+     ${historyTabs("device")}
 
      <div class="card">
      <h3>搜尋設備歷史</h3>
@@ -1486,11 +1517,11 @@
       }).join(""):"<p class='muted'>找不到對應設備</p>";
     }
 
-    function deviceHistory(code,filterAbnormal=false,fromInspect=false){
+    function deviceHistory(code,filterAbnormal=false,fromInspect=false,fromStatus=false){
      const d=devices.find(x=>x.code===code);
      if(!d)return;
      historyZone=d.area;
-     currentHistoryContext={type:"deviceHistory",code,filterAbnormal,fromInspect};
+     currentHistoryContext={type:"deviceHistory",code,filterAbnormal,fromInspect,fromStatus};
      const all=byDevice(code);
      const abnormalCount=all.filter(r=>badItems(r).length).length;
      const list=filterAbnormal?all.filter(r=>badItems(r).length):all;
@@ -1501,7 +1532,9 @@
      <div class="row">
      ${fromInspect
       ?btn("← 返回目前巡檢","menu()","primary")
-      :btn("← 選擇其他設備","deviceHistorySelect()")}
+      :(fromStatus&&currentStatusDetail
+       ?btn("← 返回狀況清單",`statusDetailPage(${esc(JSON.stringify(currentStatusDetail.filterType))},${esc(JSON.stringify(currentStatusDetail.filterValue))})`,"primary")
+       :btn("← 選擇其他設備","deviceHistorySelect()"))}
      ${btn("🏠 首頁","home()")}
      </div>
 
@@ -1514,15 +1547,16 @@
       :"尚無紀錄"}</p>
      <div class="grid">
      ${btn(`全部紀錄 (${all.length})`,
-      `deviceHistory('${code}',false,${fromInspect})`,
+      `deviceHistory('${code}',false,${fromInspect},${fromStatus})`,
       !filterAbnormal?"active":"")}
      ${btn(`僅看異常 (${abnormalCount})`,
-      `deviceHistory('${code}',true,${fromInspect})`,
+      `deviceHistory('${code}',true,${fromInspect},${fromStatus})`,
       filterAbnormal?"danger":"")}
      </div>
-     ${list.length?`<div class="grid">
-     ${btn("🌐 匯出此設備HTML",`exportDeviceHTML('${code}',${filterAbnormal})`,"primary")}
-     ${btn("📤 匯出此設備JSON",`exportDeviceJSON('${code}')`,"primary")}
+     ${list.length?`<div class="grid3">
+     ${btn("🌐 匯出HTML",`exportDeviceHTML('${code}',${filterAbnormal})`,"primary")}
+     ${btn("📊 Excel(.csv)",`exportDeviceCSV('${code}',${filterAbnormal})`,"good")}
+     ${btn("📤 JSON",`exportDeviceJSON('${code}')`,"primary")}
      </div>`:""}
      </div>
 
@@ -1530,6 +1564,582 @@
       ?list.map(r=>recordHTML(r,false,!fromInspect)).join("")
       :'<div class="card">此設備尚無符合條件的歷史巡檢紀錄</div>'}
      `);
+    }
+
+    /* 依設備狀況查詢與匯出 */
+
+    function getScopedStatusContext(){
+     const scope=statusFilter.scope||"latest";
+     const targetDate=statusFilter.date||day();
+     const zone=statusFilter.zone||"ALL";
+     const areaDevices=zone==="ALL"?devices:devices.filter(d=>d.area===zone);
+     const areaCodes=new Set(areaDevices.map(d=>d.code));
+
+     let deviceEntries=[];
+     let scopedRecords=[];
+
+     if(scope==="latest"){
+      deviceEntries=areaDevices.map(d=>{
+       const list=byDevice(d.code);
+       const latest=list[0]||null;
+       return {
+        device:d,
+        status:latest?status(latest):"none",
+        records:latest?[latest]:[],
+        latest
+       };
+      });
+      scopedRecords=deviceEntries.flatMap(e=>e.records);
+     }else if(scope==="date"){
+      const dayList=daily(targetDate);
+      deviceEntries=areaDevices.map(d=>{
+       const list=dayList.filter(r=>r.code===d.code);
+       const st=deviceStatus(d.code,targetDate);
+       return {
+        device:d,
+        status:st,
+        records:list,
+        latest:list[list.length-1]||null
+       };
+      });
+      scopedRecords=deviceEntries.flatMap(e=>e.records);
+     }else{
+      scopedRecords=records
+       .filter(r=>areaCodes.has(r.code))
+       .sort((a,b)=>b.date.localeCompare(a.date)||
+        b.time.localeCompare(a.time)||
+        b.created-a.created);
+      const inspectedCodes=new Set(scopedRecords.map(r=>r.code));
+      deviceEntries=areaDevices.map(d=>{
+       const list=scopedRecords.filter(r=>r.code===d.code);
+       return {
+        device:d,
+        status:inspectedCodes.has(d.code)?status(list[0]):"none",
+        records:list,
+        latest:list[0]||null
+       };
+      });
+     }
+
+     const scopeText=scope==="latest"
+      ?"各設備最新一次紀錄"
+      :(scope==="date"?`指定日期：${targetDate}`:"全部歷史紀錄");
+     const zoneText=zone==="ALL"?"全部區域":zone;
+
+     return {scope,targetDate,zone,areaDevices,deviceEntries,scopedRecords,scopeText,zoneText};
+    }
+
+    function hasFieldIssue(i,a){
+     if(!a)return false;
+     if(isBad(i,a))return true;
+     if(a.special==="無法檢查")return true;
+     if(i===otherIndex&&hasAnswer(a))return true;
+     return false;
+    }
+
+    function recordIssueSummary(r,focusFieldIndex=null){
+     const parts=[];
+     if(focusFieldIndex!==null){
+      const a=r.answers[focusFieldIndex];
+      if(a&&hasAnswer(a)){
+       const f=fields[focusFieldIndex];
+       const v=valueOf(a)+(f.type==="angle"&&!a.special&&valueOf(a)!==""?"°":"");
+       let s=f.name+"："+v;
+       if(a.reason)s+=`（原因：${a.reason}）`;
+       if(a.note)s+=`（備註：${a.note}）`;
+       parts.push(s);
+      }
+     }
+     for(const [k,a] of Object.entries(r.answers)){
+      const i=+k;
+      if(i===focusFieldIndex)continue;
+      if(isBad(i,a)){
+       let s=fields[i].name+"："+valueOf(a);
+       if(a.note)s+=`（${a.note}）`;
+       parts.push(s);
+      }else if(a.special==="無法檢查"){
+       parts.push(fields[i].name+"：無法檢查"+(a.reason?`（${a.reason}）`:""));
+      }else if(i===otherIndex&&hasAnswer(a)){
+       parts.push("其他："+valueOf(a));
+      }else if(a.note?.trim()){
+       parts.push(fields[i].name+"備註："+a.note.trim());
+      }
+     }
+     if(!parts.length){
+      const st=status(r);
+      if(st==="partial")parts.push(`部分巡檢（已填 ${countItems(r)} 項）`);
+      else if(st==="photoOnly"){
+       const pNotes=r.photos.map(p=>p.note?`${p.link}：${p.note}`:p.link).filter(Boolean);
+       parts.push(`照片 ${r.photos.length} 張`+(pNotes.length?`（${pNotes.join("；")}）`:""));
+      }else if(st==="normal"){
+       parts.push("全項目檢查正常");
+      }
+     }
+     return parts.join("；");
+    }
+
+    function setStatusScope(next){
+     statusFilter.scope=next;
+     if(next==="date"&&!statusFilter.date)statusFilter.date=day();
+     statusHistoryPage();
+    }
+
+    function setStatusDate(d){
+     statusFilter.date=d||day();
+     statusFilter.scope="date";
+     statusHistoryPage();
+    }
+
+    function setStatusZone(z){
+     statusFilter.zone=z;
+     statusHistoryPage();
+    }
+
+    function statusHistoryPage(){
+     currentHistoryContext={type:"statusHistory"};
+     const ctx=getScopedStatusContext();
+     const {scope,targetDate,zone,areaDevices,deviceEntries,scopedRecords}=ctx;
+
+     function statButtonData(key){
+      if(scope==="all"){
+       if(key==="none"){
+        const un=deviceEntries.filter(e=>e.records.length===0);
+        return {devs:un.length,recs:0,label:`${un.length} 支設備`};
+       }
+       const recs=key==="issues"
+        ?scopedRecords.filter(r=>status(r)==="abnormal"||status(r)==="pending")
+        :scopedRecords.filter(r=>status(r)===key);
+       const devs=new Set(recs.map(r=>r.code)).size;
+       return {devs,recs:recs.length,label:`${devs} 支 / ${recs.length} 筆`};
+      }else{
+       const entries=key==="issues"
+        ?deviceEntries.filter(e=>e.status==="abnormal"||e.status==="pending")
+        :deviceEntries.filter(e=>e.status===key);
+       const recs=entries.reduce((n,e)=>n+e.records.length,0);
+       return {
+        devs:entries.length,
+        recs,
+        label:key==="none"?`${entries.length} 支設備`:`${entries.length} 支 / ${recs} 筆`
+       };
+      }
+     }
+
+     const issuesStat=statButtonData("issues");
+     const statusCards=[
+      ["abnormal","🔴 發現異常","abnormal"],
+      ["pending","🟠 待確認（無法檢查）","pending"],
+      ["partial","🔵 部分巡檢","partial"],
+      ["photoOnly","🟣 僅照片／備註","photoOnly"],
+      ["normal","🟢 完整無已知異常","normal"],
+      ["none","⚪ 未檢查","none"]
+     ];
+
+     const fieldIssues=[];
+     for(let i=0;i<fields.length;i++){
+      const matched=scopedRecords.filter(r=>hasFieldIssue(i,r.answers[i]));
+      if(!matched.length)continue;
+      const devSet=new Set(matched.map(r=>r.code));
+      const valMap=new Map();
+      for(const r of matched){
+       const a=r.answers[i];
+       const key=i===otherIndex?"有填寫其他狀況":(a.special||valueOf(a));
+       valMap.set(key,(valMap.get(key)||0)+1);
+      }
+      const summary=[...valMap.entries()]
+       .map(([k,v])=>`${k}(${v})`)
+       .slice(0,3)
+       .join("、");
+      fieldIssues.push({
+       i,
+       group:fields[i].group,
+       name:fields[i].name,
+       recs:matched.length,
+       devs:devSet.size,
+       summary
+      });
+     }
+
+     const specialNoteRecs=scopedRecords.filter(r=>
+      Object.values(r.answers).some(a=>a.special||a.note?.trim())
+     );
+     const specialNoteDevs=new Set(specialNoteRecs.map(r=>r.code)).size;
+
+     page(`
+     <div class="row">
+     ${btn("← 首頁","home()")}
+     <h3>歷史紀錄回看</h3>
+     </div>
+
+     ${historyTabs("status")}
+
+     <div class="card">
+     <h3>1. 選擇查詢範圍與區域</h3>
+     <div class="grid3">
+     ${btn("各設備最新",`setStatusScope('latest')`,scope==="latest"?"active":"")}
+     ${btn("全部歷史",`setStatusScope('all')`,scope==="all"?"active":"")}
+     ${btn("指定日期",`setStatusScope('date')`,scope==="date"?"active":"")}
+     </div>
+     ${scope==="date"?`
+     <div style="margin:8px 0">
+      <small>選擇查詢日期</small>
+      <input type="date" value="${targetDate}" onchange="setStatusDate(this.value)">
+     </div>`:""}
+     <div style="margin-top:8px">
+      <small>區域篩選（共 ${areaDevices.length} 支設備、${scopedRecords.length} 筆紀錄）</small>
+      <select onchange="setStatusZone(this.value)">
+       <option value="ALL" ${zone==="ALL"?"selected":""}>全部區域（137支）</option>
+       ${zones.map(z=>`<option value="${z}" ${zone===z?"selected":""}>${z}</option>`).join("")}
+      </select>
+     </div>
+     </div>
+
+     <div class="card">
+     <h3>2. 依設備狀況查看（點擊進入問題清單）</h3>
+     <p class="muted">點進去可查看符合該狀況的設備與異常明細，並可匯出 HTML 或 Excel。</p>
+     ${btn(
+      `⚠ 全部有問題／待處理設備（異常＋待確認）<br><small style="color:#fff">${issuesStat.label}</small>`,
+      `statusDetailPage('status','issues')`,
+      "full "+(issuesStat.devs?"danger":"")
+     )}
+     <div class="grid">
+     ${statusCards.map(([k,label,cls])=>{
+      const d=statButtonData(k);
+      return btn(
+       `${label}<br><small style="color:#fff">${d.label}</small>`,
+       `statusDetailPage('status','${k}')`,
+       cls
+      );
+     }).join("")}
+     </div>
+     </div>
+
+     <div class="card">
+     <h3>3. 依檢查項目問題查看（哪些設備有該問題）</h3>
+     ${fieldIssues.length?`
+     <p class="muted">以下為此範圍內曾出現異常、無法檢查或「其他」狀況的項目：</p>
+     ${groups.map((g,gi)=>{
+      const items=fieldIssues.filter(x=>x.group===gi);
+      if(!items.length)return "";
+      return `<details open>
+      <summary>${g}（${items.length} 項有狀況）</summary>
+      <div class="grid">
+      ${items.map(it=>btn(
+       `${itemNumber(it.i)} ${esc(it.name)}<br><small style="color:#ffd8d8">${it.devs} 支 / ${it.recs} 筆｜${esc(it.summary)}</small>`,
+       `statusDetailPage('field',${it.i})`,
+       "danger"
+      )).join("")}
+      </div>
+      </details>`;
+     }).join("")}
+     `:`<p class="green">✅ 此查詢範圍內無異常項目紀錄</p>`}
+
+     ${specialNoteRecs.length?`
+     <div style="margin-top:10px">
+     ${btn(
+      `📝 含「無法檢查／不適用／項目備註」紀錄<br><small style="color:#fff">${specialNoteDevs} 支 / ${specialNoteRecs.length} 筆</small>`,
+      `statusDetailPage('specialNote','all')`,
+      "warn full"
+     )}
+     </div>`:""}
+     </div>
+     `);
+    }
+
+    function getStatusDetailData(filterType,filterValue){
+     const ctx=getScopedStatusContext();
+     const {scope,zone,deviceEntries,scopedRecords,scopeText,zoneText}=ctx;
+
+     let title="";
+     let isUninspected=false;
+     let uninspectedDevices=[];
+     let matchedRecords=[];
+     let focusFieldIndex=null;
+
+     if(filterType==="status"){
+      if(filterValue==="none"){
+       isUninspected=true;
+       title="⚪ 未檢查設備清單";
+       uninspectedDevices=deviceEntries
+        .filter(e=>scope==="all"?e.records.length===0:e.status==="none")
+        .map(e=>{
+         const hist=byDevice(e.device.code);
+         return {device:e.device,latestRecord:hist[0]||null};
+        });
+      }else if(filterValue==="issues"){
+       title="⚠ 全部有問題／待處理設備（發現異常＋待確認）";
+       if(scope==="all"){
+        matchedRecords=scopedRecords.filter(r=>status(r)==="abnormal"||status(r)==="pending");
+       }else{
+        matchedRecords=deviceEntries
+         .filter(e=>e.status==="abnormal"||e.status==="pending")
+         .flatMap(e=>e.records);
+       }
+      }else{
+       title=`${statusIcons[filterValue]||""} ${statusNames[filterValue]||filterValue}`;
+       if(scope==="all"){
+        matchedRecords=scopedRecords.filter(r=>status(r)===filterValue);
+       }else{
+        matchedRecords=deviceEntries
+         .filter(e=>e.status===filterValue)
+         .flatMap(e=>e.records);
+       }
+      }
+     }else if(filterType==="field"){
+      focusFieldIndex=+filterValue;
+      title=`⚠ 項目問題：${itemNumber(focusFieldIndex)} ${fields[focusFieldIndex].name}`;
+      matchedRecords=scopedRecords.filter(r=>hasFieldIssue(focusFieldIndex,r.answers[focusFieldIndex]));
+     }else if(filterType==="specialNote"){
+      title="📝 含「無法檢查／不適用／項目備註」紀錄";
+      matchedRecords=scopedRecords.filter(r=>
+       Object.values(r.answers).some(a=>a.special||a.note?.trim())
+      );
+     }
+
+     matchedRecords.sort((a,b)=>b.date.localeCompare(a.date)||
+      b.time.localeCompare(a.time)||
+      b.created-a.created);
+
+     const devMap=new Map();
+     for(const r of matchedRecords){
+      const issue=recordIssueSummary(r,focusFieldIndex);
+      if(!devMap.has(r.code)){
+       const d=devices.find(x=>x.code===r.code);
+       devMap.set(r.code,{
+        code:r.code,
+        area:d?d.area:"",
+        latestDate:r.date,
+        latestTime:r.time,
+        person:r.person,
+        status:status(r),
+        recordCount:1,
+        issues:[issue]
+       });
+      }else{
+       const entry=devMap.get(r.code);
+       entry.recordCount++;
+       if(issue&&!entry.issues.includes(issue))entry.issues.push(issue);
+      }
+     }
+
+     const deviceSummaries=[...devMap.values()];
+
+     return {
+      title,
+      scopeText,
+      zoneText,
+      zone,
+      scope,
+      targetDate:ctx.targetDate,
+      isUninspected,
+      uninspectedDevices,
+      matchedRecords,
+      deviceSummaries,
+      focusFieldIndex
+     };
+    }
+
+    function statusDetailPage(filterType,filterValue){
+     currentStatusDetail={filterType,filterValue};
+     currentHistoryContext={type:"statusDetail",filterType,filterValue};
+     const data=getStatusDetailData(filterType,filterValue);
+
+     let bodyHTML="";
+
+     if(data.isUninspected){
+      bodyHTML=`
+      <div class="card">
+       <h3>未檢查設備列表（${data.uninspectedDevices.length} 支）</h3>
+       ${data.uninspectedDevices.length?`
+       <div class="scroll-x">
+       <table>
+        <tr><th>設備編號</th><th>區域</th><th>簡碼</th><th>歷史最近巡檢</th><th>操作</th></tr>
+        ${data.uninspectedDevices.map(({device,latestRecord})=>`
+        <tr>
+         <td><b>${esc(device.code)}</b></td>
+         <td>${esc(device.area)}</td>
+         <td>${esc(device.short)}</td>
+         <td>${latestRecord?`${esc(latestRecord.date)} ${latestRecord.time}（${esc(statusNames[status(latestRecord)])}）`:"從未巡檢"}</td>
+         <td>${btn("查看歷程",`deviceHistory('${device.code}',false,false,true)`,"btn-sm primary")}</td>
+        </tr>`).join("")}
+       </table>
+       </div>`:`<p class="green">✅ 此範圍內所有設備皆已有巡檢紀錄</p>`}
+      </div>`;
+     }else{
+      const totalPhotos=data.matchedRecords.reduce((n,r)=>n+r.photos.length,0);
+      bodyHTML=`
+      <div class="card">
+       <h3>📋 符合狀況設備彙整（${data.deviceSummaries.length} 支設備／${data.matchedRecords.length} 筆紀錄／📷 ${totalPhotos} 張）</h3>
+       ${data.deviceSummaries.length?`
+       <div class="scroll-x">
+       <table>
+        <tr><th>設備編號</th><th>最近時間</th><th>人員</th><th>狀態</th><th>問題／狀況明細</th><th>歷程</th></tr>
+        ${data.deviceSummaries.map(s=>`
+        <tr>
+         <td><b>${esc(s.code)}</b>${s.recordCount>1?`<br><small>(${s.recordCount}筆)</small>`:""}</td>
+         <td>${esc(s.latestDate)}<br><small>${esc(s.latestTime)}</small></td>
+         <td>${esc(s.person)}</td>
+         <td class="${s.status==="abnormal"?"red":""}">${esc(statusNames[s.status])}</td>
+         <td>${esc(s.issues.join(" ｜ "))}</td>
+         <td>${btn("歷程",`deviceHistory('${s.code}',false,false,true)`,"btn-sm primary")}</td>
+        </tr>`).join("")}
+       </table>
+       </div>`:`<p class="muted">此條件下目前沒有符合的巡檢紀錄。</p>`}
+      </div>
+      ${data.matchedRecords.map(r=>recordHTML(r,false,true)).join("")}`;
+     }
+
+     const hasExportData=data.isUninspected
+      ?data.uninspectedDevices.length>0
+      :data.matchedRecords.length>0;
+
+     page(`
+     <div class="row">
+     ${btn("← 返回狀況分類","statusHistoryPage()")}
+     ${btn("🏠 首頁","home()")}
+     </div>
+
+     <div class="card">
+     <h2>${esc(data.title)}</h2>
+     <p class="muted">查詢範圍：${esc(data.scopeText)}　｜　區域：${esc(data.zoneText)}</p>
+     ${hasExportData?`
+     <div class="grid">
+      ${btn("🌐 匯出 HTML 報告","exportStatusHTML()","primary big")}
+      ${btn("📊 匯出 Excel (.csv)","exportStatusExcel()","good big")}
+     </div>`:""}
+     </div>
+
+     ${bodyHTML}
+     `);
+    }
+
+    function sanitizeFilePart(s){
+     return String(s??"export")
+      .replace(/[\/\\:*?"<>|\s]+/g,"_")
+      .replace(/^_+|_+$/g,"")
+      .slice(0,40)||"export";
+    }
+
+    function exportStatusHTML(){
+     if(!currentStatusDetail)return;
+     const data=getStatusDetailData(
+      currentStatusDetail.filterType,
+      currentStatusDetail.filterValue
+     );
+     const hasData=data.isUninspected
+      ?data.uninspectedDevices.length>0
+      :data.matchedRecords.length>0;
+     if(!hasData)return alert("沒有可匯出的資料");
+
+     let summaryTable="";
+     let detailsHTML="";
+     let statsText="";
+
+     if(data.isUninspected){
+      statsText=`未檢查設備：${data.uninspectedDevices.length} 支`;
+      summaryTable=`<div class="card">
+      <h2>未檢查設備清單</h2>
+      <table>
+       <tr><th>設備編號</th><th>區域</th><th>簡碼</th><th>歷史最近巡檢日期</th><th>歷史最近人員</th><th>歷史最近狀態</th></tr>
+       ${data.uninspectedDevices.map(({device,latestRecord})=>`
+       <tr>
+        <td><b>${esc(device.code)}</b></td>
+        <td>${esc(device.area)}</td>
+        <td>${esc(device.short)}</td>
+        <td>${latestRecord?esc(latestRecord.date+" "+latestRecord.time):"從未巡檢"}</td>
+        <td>${latestRecord?esc(latestRecord.person):"-"}</td>
+        <td>${latestRecord?esc(statusNames[status(latestRecord)]):"-"}</td>
+       </tr>`).join("")}
+      </table>
+      </div>`;
+     }else{
+      const totalPhotos=data.matchedRecords.reduce((n,r)=>n+r.photos.length,0);
+      statsText=`符合設備：${data.deviceSummaries.length} 支　紀錄：${data.matchedRecords.length} 筆　照片：${totalPhotos} 張`;
+      summaryTable=`<div class="card">
+      <h2>設備問題／狀況彙整表</h2>
+      <table>
+       <tr><th>設備編號</th><th>區域</th><th>最近日期時間</th><th>巡檢人員</th><th>筆數</th><th>狀態</th><th>問題／狀況明細</th></tr>
+       ${data.deviceSummaries.map(s=>`
+       <tr>
+        <td><b>${esc(s.code)}</b></td>
+        <td>${esc(s.area)}</td>
+        <td>${esc(s.latestDate+" "+s.latestTime)}</td>
+        <td>${esc(s.person)}</td>
+        <td>${s.recordCount}</td>
+        <td class="${s.status==="abnormal"?"red":""}">${esc(statusNames[s.status])}</td>
+        <td>${esc(s.issues.join(" ｜ "))}</td>
+       </tr>`).join("")}
+      </table>
+      </div>`;
+      detailsHTML=data.matchedRecords.map(r=>recordHTML(r,false,false)).join("");
+     }
+
+     const html=`<!DOCTYPE html>
+     <html lang="zh-Hant"><head><meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width,initial-scale=1">
+     <title>${esc(data.title)} - HS／SS 巡檢狀況報告</title>
+     <style>
+     body{font-family:Arial,"Microsoft JhengHei",sans-serif;
+     max-width:1050px;margin:auto;padding:15px;color:#182535}
+     .card{border:1px solid #bac9d8;border-radius:12px;
+     padding:18px;margin:20px 0;overflow-wrap:anywhere}
+     h2{color:#075985}
+     table{border-collapse:collapse;width:100%}
+     th,td{border:1px solid #a5bdcd;padding:9px;text-align:left}
+     th{background:#e0f2fe}
+     .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+     .red{color:#b91c1c;font-weight:bold;background:#fee2e2}
+     img{max-width:100%}
+     @media(max-width:500px){.grid{grid-template-columns:1fr}}
+     @media print{img{max-height:350px;object-fit:contain}}
+     </style></head><body>
+     <h1>HS／SS 設備狀況查詢報告：${esc(data.title)}</h1>
+     <p>查詢範圍：${esc(data.scopeText)}　｜　區域：${esc(data.zoneText)}</p>
+     <p>匯出時間：${day()} ${clock()}　｜　匯出人員：${esc(person)}</p>
+     <p>${esc(statsText)}</p>
+     ${summaryTable}
+     ${detailsHTML}
+     </body></html>`;
+
+     const dateTag=data.scope==="date"?data.targetDate:day();
+     const name=`HS_SS_${sanitizeFilePart(data.title)}_${data.zone}_${dateTag}.html`;
+     download(html,"text/html;charset=utf-8",name);
+    }
+
+    function exportStatusExcel(){
+     if(!currentStatusDetail)return;
+     const data=getStatusDetailData(
+      currentStatusDetail.filterType,
+      currentStatusDetail.filterValue
+     );
+     const dateTag=data.scope==="date"?data.targetDate:day();
+
+     if(data.isUninspected){
+      if(!data.uninspectedDevices.length)return alert("沒有可匯出的資料");
+      const head=["設備編號","簡碼","區域","查詢範圍","目前狀態","最近歷史巡檢日期","最近歷史巡檢時間","最近歷史巡檢人員","最近歷史狀態"];
+      const lines=[head];
+      for(const {device,latestRecord} of data.uninspectedDevices){
+       lines.push([
+        device.code,
+        device.short,
+        device.area,
+        data.scopeText,
+        "未檢查",
+        latestRecord?latestRecord.date:"從未巡檢",
+        latestRecord?latestRecord.time:"",
+        latestRecord?latestRecord.person:"",
+        latestRecord?statusNames[status(latestRecord)]:""
+       ]);
+      }
+      const csv="\uFEFF"+lines.map(line=>line.map(csvCell).join(",")).join("\r\n");
+      download(csv,"text/csv;charset=utf-8",
+       `HS_SS_未檢查設備_${data.zone}_${dateTag}.csv`);
+      return;
+     }
+
+     if(!data.matchedRecords.length)return alert("沒有可匯出的資料");
+     const csv=makeCSV(data.matchedRecords);
+     const name=`HS_SS_${sanitizeFilePart(data.title)}_${data.zone}_${dateTag}.csv`;
+     download(csv,"text/csv;charset=utf-8",name);
     }
 
     function recordHTML(r,zip=false,editable=false){
@@ -1606,6 +2216,62 @@
      return s;
     }
 
+    function csvCell(x){
+     let s=String(x??"").replace(/[\t\r\n]+/g," ");
+     if(/^\s*[=+\-@]/.test(s))s="'"+s;
+     if(/[",]/.test(s))s='"'+s.replaceAll('"','""')+'"';
+     return s;
+    }
+
+    function makeCSV(list){
+     const head=[
+      "日期","時間","區域","設備編號","巡檢人員",
+      "檢查結果","異常項目數","異常項目摘要",
+      "無法檢查原因","不適用原因","項目備註",
+      ...fields.map((f,i)=>itemNumber(i)+"_"+f.name),
+      "巡檢模式","已檢查項目數","照片數量","照片檔名","照片說明"
+     ];
+     const lines=[head];
+     for(const r of list){
+      const d=devices.find(x=>x.code===r.code);
+      const entries=Object.entries(r.answers);
+      function reasons(s){
+       return entries.filter(([i,a])=>a.special===s)
+       .map(([i,a])=>fields[i].name+"："+a.reason).join("；");
+      }
+      lines.push([
+       r.date,
+       r.time,
+       d?d.area:"",
+       r.code,
+       r.person,
+       statusNames[status(r)],
+       badItems(r).length,
+       badItems(r).join("；"),
+       reasons("無法檢查"),
+       reasons("不適用"),
+       entries.filter(([i,a])=>a.note)
+        .map(([i,a])=>fields[i].name+"："+a.note).join("；"),
+       ...fields.map((f,i)=>{
+        const a=r.answers[i];
+        if(!a)return "";
+        let v=valueOf(a);
+        if(f.type==="angle"&&!a.special&&v!=="")v+="°";
+        if(a.reason)v+=(v?" ":"")+"(原因:"+a.reason+")";
+        if(a.note)v+=(v?" ":"")+"(備註:"+a.note+")";
+        return v;
+       }),
+       modeNames[r.mode],
+       countItems(r),
+       r.photos.length,
+       r.photos.map((p,i)=>photoName(r,i)).join("；"),
+       r.photos.map(p=>p.link+(p.note?"："+p.note:"")).join("；")
+      ]);
+     }
+     return "\uFEFF"+lines.map(line=>line.map(csvCell).join(","))
+      .join("\r\n");
+    }
+
     function makeTXT(list){
      const head=["日期","時間","設備編號","巡檢人員",
      ...fields.map(f=>f.name),"巡檢模式","已檢查項目數",
@@ -1656,6 +2322,13 @@
      "HS_SS_"+reportDate+".txt");
     }
 
+    function exportReportCSV(){
+     const list=daily(reportDate);
+     if(!list.length)return alert("本日沒有資料");
+     download(makeCSV(list),"text/csv;charset=utf-8",
+     "HS_SS_"+reportDate+".csv");
+    }
+
     function exportHTML(abnormal=false){
      let list=daily(reportDate);
      if(abnormal)list=list.filter(r=>badItems(r).length);
@@ -1677,6 +2350,17 @@
       ),
       "text/html;charset=utf-8",
       `HS_SS_${code}${abnormal?"_異常":"_歷史"}.html`
+     );
+    }
+
+    function exportDeviceCSV(code,abnormal=false){
+     let list=byDevice(code);
+     if(abnormal)list=list.filter(r=>badItems(r).length);
+     if(!list.length)return alert("沒有符合的資料");
+     download(
+      makeCSV(list),
+      "text/csv;charset=utf-8",
+      `HS_SS_${code}${abnormal?"_異常":"_歷史"}.csv`
      );
     }
 
