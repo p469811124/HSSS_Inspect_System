@@ -210,8 +210,8 @@
 <input id="album" type="file"
        accept="image/*" multiple
        style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">
-<input id="jsonFile" type="file"
-       accept=".json,application/json" multiple
+<input id="importFile" type="file"
+       accept=".txt,.json,text/plain,application/json" multiple
        style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">
 
 <script>
@@ -648,8 +648,8 @@
      ${btn("🔧 依設備回看","deviceHistorySelect()","big")}
      </div>
      ${btn("⚠ 依設備狀況查詢／異常彙整","statusHistoryPage()","full big")}
-     ${btn("📥 匯入他人巡檢紀錄 (JSON)","triggerImportJSON('home')","warn full big")}
-     ${btn("📤 匯出檢查報告","report()","full big")}
+     ${btn("📥 匯入他人巡檢紀錄 (TXT)","triggerImportTXT('home')","warn full big")}
+     ${btn("📤 匯出檢查報告／分享檔","report()","full big")}
      ${btn("⏻ 結束巡檢並離開","exitPage()","danger full")}
      <p class="muted center">V1.2 網頁／Android 雙用離線巡檢系統</p>
      `);
@@ -1423,14 +1423,14 @@
      <p>照片總數：${list.reduce((n,r)=>n+r.photos.length,0)} 張</p>
      <p>巡檢人員：${people.length?people.map(esc).join("、"):"無"}</p>
      <div class="grid">
-     ${btn("📄 TXT匯出","exportTXT()","primary")}
+     ${btn("📄 報表TXT匯出","exportTXT()","primary")}
      ${btn("📊 Excel匯出(.csv)","exportReportCSV()","good")}
      ${btn("🌐 HTML匯出","exportHTML()","primary")}
      ${btn("📦 ZIP完整匯出","exportZIP()","good")}
      ${btn("🔴 異常報告(HTML)","exportHTML(true)","danger")}
-     ${btn("📤 JSON匯出（分享）","exportJSON()","primary")}
+     ${btn("📤 分享檔匯出(.txt)","exportShareTXT()","primary")}
      </div>
-     ${btn("📥 JSON匯入（合併）","triggerImportJSON('report')","warn full")}
+     ${btn("📥 TXT匯入（合併）","triggerImportTXT('report')","warn full")}
      </div>
      ${list.length?list.map(r=>recordHTML(r,false,true)).join(""):
      '<div class="card">本日尚無紀錄</div>'}
@@ -1556,7 +1556,7 @@
      ${list.length?`<div class="grid3">
      ${btn("🌐 匯出HTML",`exportDeviceHTML('${code}',${filterAbnormal})`,"primary")}
      ${btn("📊 Excel(.csv)",`exportDeviceCSV('${code}',${filterAbnormal})`,"good")}
-     ${btn("📤 JSON",`exportDeviceJSON('${code}')`,"primary")}
+     ${btn("📤 分享檔(.txt)",`exportDeviceShareTXT('${code}')`,"primary")}
      </div>`:""}
      </div>
 
@@ -2364,7 +2364,7 @@
      );
     }
 
-    function exportDeviceJSON(code){
+    function exportDeviceShareTXT(code){
      const list=byDevice(code);
      if(!list.length)return alert("此設備沒有紀錄");
      const payload={
@@ -2377,8 +2377,8 @@
      };
      download(
       JSON.stringify(payload),
-      "application/json;charset=utf-8",
-      `HS_SS_${code}_歷史.json`
+      "text/plain;charset=utf-8",
+      `HS_SS_${code}_歷史合併檔.txt`
      );
     }
 
@@ -2474,9 +2474,9 @@
      }
     }
 
-    /* JSON 匯出與匯入合併 */
+    /* TXT 分享檔匯出與匯入合併（LINE 可直接傳送與下載） */
 
-    function exportJSON(){
+    function exportShareTXT(){
      const list=daily(reportDate);
      if(!list.length)return alert("本日沒有資料");
      const safePerson=(person||"user")
@@ -2491,16 +2491,16 @@
      };
      download(
       JSON.stringify(payload),
-      "application/json;charset=utf-8",
-      `HS_SS_${reportDate}_${safePerson}.json`
+      "text/plain;charset=utf-8",
+      `HS_SS_${reportDate}_${safePerson}_合併檔.txt`
      );
     }
 
-    function triggerImportJSON(from="home"){
+    function triggerImportTXT(from="home"){
      if(busy)return alert("資料處理中，請稍候");
      afterImportView=from;
-     $("jsonFile").value="";
-     $("jsonFile").click();
+     $("importFile").value="";
+     $("importFile").click();
     }
 
     function normalizeImportedRecord(r){
@@ -2522,7 +2522,7 @@
      };
     }
 
-    async function importJSON(input){
+    async function importTXT(input){
      const files=[...input.files];
      if(!files.length||busy)return;
      busy=true;
@@ -2535,7 +2535,8 @@
       for(const file of files){
        let parsed;
        try{
-        parsed=JSON.parse(await file.text());
+        const text=(await file.text()).replace(/^\uFEFF/,"").trim();
+        parsed=JSON.parse(text);
        }catch{
         invalid++;
         continue;
@@ -2569,11 +2570,16 @@
        }
       }
 
+      const hint=(invalid>0&&toInsert.length===0&&skipped===0)
+       ?"\n\n提示：請確認匯入的是「分享檔匯出(.txt)」產生的合併檔，而非一般表格報表TXT。"
+       :"";
+
       alert(
        `匯入完成！\n`+
        `新增：${toInsert.length} 筆\n`+
        `略過重複：${skipped} 筆`+
-       (invalid?`\n格式不符略過：${invalid} 項`:"")
+       (invalid?`\n格式不符略過：${invalid} 項`:"")+
+       hint
       );
      }catch(e){
       alert("匯入失敗："+e.message);
@@ -2584,7 +2590,7 @@
      }
     }
 
-    $("jsonFile").onchange=e=>importJSON(e.target);
+    $("importFile").onchange=e=>importTXT(e.target);
 
     /* 結束巡檢 */
 
